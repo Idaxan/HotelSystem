@@ -47,13 +47,12 @@ namespace HotelSystem.Controllers
         // GET: Floors/Create
         public IActionResult Create()
         {
-            ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelId");
+            // Use "HotelName" for the text
+            ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelName");
             return View();
         }
 
         // POST: Floors/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("FloorId,HotelId,FloorName")] Floor floor)
@@ -64,7 +63,9 @@ namespace HotelSystem.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelId", floor.HotelId);
+
+            // This is critical: Re-populate the list if validation fails
+            ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelName", floor.HotelId);
             return View(floor);
         }
 

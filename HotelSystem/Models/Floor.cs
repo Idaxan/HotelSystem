@@ -11,7 +11,6 @@ public partial class Floor
 
     public string? FloorName { get; set; }
 
-    public virtual Hotel Hotel { get; set; } = null!;
-
+    public virtual Hotel? Hotel { get; set; }
     public virtual ICollection<Room> Rooms { get; set; } = new List<Room>();
 }
