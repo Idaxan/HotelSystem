@@ -1,49 +1,46 @@
 ﻿@model IEnumerable<HotelSystem.Models.Hotel>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Our Hotels";
 }
 
-<h1>Index</h1>
+<link rel="stylesheet" href="~/css/hotels.css" />
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Available Hotels</h1>
+        <a asp-action="Create" class="btn btn-primary">+ Add New Hotel</a>
+    </div>
 
-<h1> </h1>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.HotelName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Location)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Address)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.HotelName)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Location)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Address)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.HotelId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.HotelId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.HotelId">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 hotel-card">
+                    <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/600x400?text=No+Image" : item.ImageUrl)"
+                         class="card-img-top"
+                         alt="@item.HotelName"
+                         style="height: 200px; object-fit: cover;">
+
+                    <div class="card-body">
+                        <h5 class="card-title">@item.HotelName</h5>
+                        <p class="card-text text-muted">
+                            <i class="bi bi-geo-alt-fill hotel-icon"></i> @item.Location
+                        </p>
+                        <p class="card-text small">
+                            @item.Address
+                        </p>
+                    </div>
+
+                    <div class="card-footer bg-white border-top-0 text-end">
+                        <div class="btn-group" role="group">
+                            <a asp-action="Details" asp-route-id="@item.HotelId" class="btn btn-outline-secondary btn-sm">View</a>
+                            <a asp-action="Edit" asp-route-id="@item.HotelId" class="btn btn-outline-primary btn-sm">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@item.HotelId" class="btn btn-outline-danger btn-sm">Delete</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

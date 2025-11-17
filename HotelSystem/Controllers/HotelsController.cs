@@ -6,16 +6,19 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using HotelSystem.Models;
+using Microsoft.AspNetCore.Hosting; // Required for file handling
 
 namespace HotelSystem.Controllers
 {
     public class HotelsController : Controller
     {
         private readonly HotelSystemContext _context;
+        private readonly IWebHostEnvironment _webHostEnvironment; // Inject this
 
-        public HotelsController(HotelSystemContext context)
+        public HotelsController(HotelSystemContext context, IWebHostEnvironment webHostEnvironment)
         {
             _context = context;
+            _webHostEnvironment = webHostEnvironment;
         }
 
         // GET: Hotels
@@ -49,19 +52,34 @@ namespace HotelSystem.Controllers
         }
 
         // POST: Hotels/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("HotelId,HotelName,Location,Address")] Hotel hotel)
+        public async Task<IActionResult> Create(Hotel model)
         {
+            // validate the inputs
             if (ModelState.IsValid)
             {
+                // 1. Upload the file and get the string path
+                string imagePath = UploadFile(model);
+
+                // 2. Map ViewModel to the actual Entity
+                // We transfer data from the "Form Model" to the "Database Model"
+                Hotel hotel = new Hotel
+                {
+                    HotelName = model.HotelName,
+                    Location = model.Location,
+                    Address = model.Address,
+                    ImageUrl = imagePath // Save the path string we just created
+                };
+
+                // 3. Save to Database
                 _context.Add(hotel);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            return View(hotel);
+
+            // If validation fails, return the same view with the data so user doesn't lose input
+            return View(model);
         }
 
         // GET: Hotels/Edit/5
@@ -151,6 +169,26 @@ namespace HotelSystem.Controllers
         private bool HotelExists(int id)
         {
             return _context.Hotels.Any(e => e.HotelId == id);
+        }
+
+        private string UploadFile(Hotel model)
+        {
+            string fileName = null;
+            if (model.ImageFile != null)
+            {
+                string uploadDir = Path.Combine(_webHostEnvironment.WebRootPath, "images", "hotels");
+
+                fileName = Guid.NewGuid().ToString() + "-" + model.ImageFile.FileName;
+
+                string filePath = Path.Combine(uploadDir, fileName);
+
+                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                {
+                    model.ImageFile.CopyTo(fileStream);
+                }
+                fileName = "/images/hotels/" + fileName;
+            }
+            return fileName;
         }
     }
 }
