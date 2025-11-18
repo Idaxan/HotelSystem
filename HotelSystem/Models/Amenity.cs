@@ -19,9 +19,13 @@ public partial class Amenity
 
     public string? Status { get; set; }
 
+    public int HotelId { get; set; }
+
     public virtual AmenityType? AmenityType { get; set; }
 
     public virtual ICollection<BookingAmenity> BookingAmenities { get; set; } = new List<BookingAmenity>();
+
+    public virtual Hotel Hotel { get; set; } = null!;
 
     public virtual Room? Room { get; set; }
 }

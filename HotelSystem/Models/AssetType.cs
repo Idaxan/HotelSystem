@@ -15,5 +15,7 @@ public partial class AssetType
 
     public decimal? DefaultPrice { get; set; }
 
+    public string? ImageUrl { get; set; }
+
     public virtual ICollection<Asset> Assets { get; set; } = new List<Asset>();
 }

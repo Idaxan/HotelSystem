@@ -15,5 +15,7 @@ public partial class AmenityType
 
     public decimal? DefaultPrice { get; set; }
 
+    public string? ImageUrl { get; set; }
+
     public virtual ICollection<Amenity> Amenities { get; set; } = new List<Amenity>();
 }

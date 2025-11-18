@@ -15,5 +15,7 @@ public partial class FoodMenu
 
     public string? Category { get; set; }
 
+    public string? ImageUrl { get; set; }
+
     public virtual ICollection<FoodOrderItem> FoodOrderItems { get; set; } = new List<FoodOrderItem>();
 }

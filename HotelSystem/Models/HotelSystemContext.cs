@@ -55,7 +55,7 @@ public partial class HotelSystemContext : DbContext
     public virtual DbSet<User> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-//warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+// warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
         => optionsBuilder.UseMySql("server=localhost;port=3306;database=HotelSystem;user=root;password=root", Microsoft.EntityFrameworkCore.ServerVersion.Parse("8.0.42-mysql"));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -72,6 +72,8 @@ public partial class HotelSystemContext : DbContext
 
             entity.HasIndex(e => e.AmenityTypeId, "Amenity_type_ID");
 
+            entity.HasIndex(e => e.HotelId, "Hotel_ID");
+
             entity.HasIndex(e => e.RoomId, "Room_ID");
 
             entity.Property(e => e.AmenityId).HasColumnName("Amenity_ID");
@@ -79,6 +81,7 @@ public partial class HotelSystemContext : DbContext
             entity.Property(e => e.CurrentPrice)
                 .HasPrecision(10, 2)
                 .HasColumnName("Current_Price");
+            entity.Property(e => e.HotelId).HasColumnName("Hotel_ID");
             entity.Property(e => e.Notes).HasColumnType("text");
             entity.Property(e => e.RoomId).HasColumnName("Room_ID");
             entity.Property(e => e.StandardCost)
@@ -91,6 +94,11 @@ public partial class HotelSystemContext : DbContext
             entity.HasOne(d => d.AmenityType).WithMany(p => p.Amenities)
                 .HasForeignKey(d => d.AmenityTypeId)
                 .HasConstraintName("amenities_ibfk_1");
+
+            entity.HasOne(d => d.Hotel).WithMany(p => p.Amenities)
+                .HasForeignKey(d => d.HotelId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("amenities_ibfk_3");
 
             entity.HasOne(d => d.Room).WithMany(p => p.Amenities)
                 .HasForeignKey(d => d.RoomId)
@@ -111,6 +119,7 @@ public partial class HotelSystemContext : DbContext
                 .HasPrecision(10, 2)
                 .HasColumnName("Default_price");
             entity.Property(e => e.Description).HasColumnType("text");
+            entity.Property(e => e.ImageUrl).HasMaxLength(255);
             entity.Property(e => e.Model).HasMaxLength(100);
         });
 
@@ -156,6 +165,7 @@ public partial class HotelSystemContext : DbContext
                 .HasDefaultValueSql("'0.00'")
                 .HasColumnName("Default_price");
             entity.Property(e => e.Description).HasColumnType("text");
+            entity.Property(e => e.ImageUrl).HasMaxLength(255);
             entity.Property(e => e.Model).HasMaxLength(100);
         });
 
@@ -318,6 +328,7 @@ public partial class HotelSystemContext : DbContext
             entity.Property(e => e.FoodName)
                 .HasMaxLength(100)
                 .HasColumnName("Food_name");
+            entity.Property(e => e.ImageUrl).HasMaxLength(255);
             entity.Property(e => e.Price)
                 .HasPrecision(10, 2)
                 .HasDefaultValueSql("'0.00'");
@@ -385,6 +396,7 @@ public partial class HotelSystemContext : DbContext
             entity.Property(e => e.HotelName)
                 .HasMaxLength(100)
                 .HasColumnName("Hotel_name");
+            entity.Property(e => e.ImageUrl).HasMaxLength(255);
             entity.Property(e => e.Location).HasMaxLength(100);
         });
 
