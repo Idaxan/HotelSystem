@@ -1,36 +1,55 @@
 ﻿@model HotelSystem.Models.Hotel
-
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Hotel Details";
 }
 
-<h1>Details</h1>
+<div class="container py-5">
+    <div class="card border-0 shadow overflow-hidden">
+        <div class="row g-0">
+            <div class="col-md-6 bg-light d-flex align-items-center justify-content-center">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" class="img-fluid w-100 h-100" style="object-fit: cover; min-height: 400px;" alt="@Model.HotelName">
+                }
+                else
+                {
+                    <div class="text-center text-muted p-5">
+                        <i class="bi bi-image fs-1"></i>
+                        <p>No Image Available</p>
+                    </div>
+                }
+            </div>
 
-<div>
-    <h4>Hotel</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.HotelName)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.HotelName)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Location)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Location)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Address)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Address)
-        </dd>
-    </dl>
-</div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.HotelId">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+            <div class="col-md-6">
+                <div class="card-body p-5">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h2 class="fw-bold mb-0">@Model.HotelName</h2>
+                        <span class="badge bg-success rounded-pill">Active</span>
+                    </div>
+
+                    <p class="text-muted mb-4">
+                        <i class="bi bi-geo-alt-fill me-2" style="color: var(--brand-mustard);"></i>
+                        @Model.Location
+                    </p>
+
+                    <h6 class="text-uppercase text-muted small fw-bold">Address</h6>
+                    <p class="mb-4">@Model.Address</p>
+
+                    <h6 class="text-uppercase text-muted small fw-bold">Floors</h6>
+                    <div class="mb-4">
+                        <span class="badge bg-light text-dark border me-1">WiFi</span>
+                        <span class="badge bg-light text-dark border me-1">Parking</span>
+                        <span class="badge bg-light text-dark border">Pool</span>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model?.HotelId" class="btn btn-brand-primary px-4">Edit Details</a>
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4">Back to List</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

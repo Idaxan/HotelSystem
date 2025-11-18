@@ -99,11 +99,9 @@ namespace HotelSystem.Controllers
         }
 
         // POST: Hotels/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("HotelId,HotelName,Location,Address")] Hotel hotel)
+        public async Task<IActionResult> Edit(int id, [Bind("HotelId,HotelName,Location,Address,ImageUrl,ImageFile")] Hotel hotel)
         {
             if (id != hotel.HotelId)
             {
@@ -114,6 +112,26 @@ namespace HotelSystem.Controllers
             {
                 try
                 {
+                    // 1. Check if a NEW image was uploaded
+                    if (hotel.ImageFile != null)
+                    {
+                        // Generate unique filename
+                        string fileName = Guid.NewGuid().ToString() + Path.GetExtension(hotel.ImageFile.FileName);
+                        string uploadPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/hotels");
+
+                        if (!Directory.Exists(uploadPath)) Directory.CreateDirectory(uploadPath);
+
+                        string filePath = Path.Combine(uploadPath, fileName);
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await hotel.ImageFile.CopyToAsync(stream);
+                        }
+
+                        // Update the URL path
+                        hotel.ImageUrl = "/images/hotels/" + fileName;
+                    }
+                    // ELSE: If hotel.ImageFile is null, the hotel.ImageUrl (from the hidden input) remains unchanged.
+
                     _context.Update(hotel);
                     await _context.SaveChangesAsync();
                 }

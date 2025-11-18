@@ -4,40 +4,45 @@
     ViewData["Title"] = "Our Hotels";
 }
 
-<link rel="stylesheet" href="~/css/hotels.css" />
-
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>Available Hotels</h1>
-        <a asp-action="Create" class="btn btn-primary">+ Add New Hotel</a>
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">Our Hotels</h1>
+            <p class="text-muted">Manage your properties and locations</p>
+        </div>
+        <a asp-action="Create" class="btn btn-brand-primary px-4 rounded-pill">
+            <i class="bi bi-plus-circle-fill me-2"></i>Add New Hotel
+        </a>
     </div>
 
-    <div class="row row-cols-1 row-cols-md-3 g-4">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
         @foreach (var item in Model)
         {
             <div class="col">
-                <div class="card h-100 hotel-card">
-                    <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/600x400?text=No+Image" : item.ImageUrl)"
-                         class="card-img-top"
-                         alt="@item.HotelName"
-                         style="height: 200px; object-fit: cover;">
+                <div class="card h-100 hotel-card border-0 overflow-hidden">
+                    <div class="position-relative">
+                        <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/600x400/F7F2EA/7BA099?text=No+Image" : item.ImageUrl)"
+                             class="card-img-top"
+                             alt="@item.HotelName"
+                             style="height: 220px; object-fit: cover;">
+                        <div class="position-absolute top-0 end-0 m-2">
+                        </div>
+                    </div>
 
                     <div class="card-body">
-                        <h5 class="card-title">@item.HotelName</h5>
-                        <p class="card-text text-muted">
-                            <i class="bi bi-geo-alt-fill hotel-icon"></i> @item.Location
+                        <h5 class="card-title fw-bold mb-1">@item.HotelName</h5>
+                        <p class="card-text text-muted small mb-2">
+                            <i class="bi bi-geo-alt-fill" style="color: var(--brand-mustard);"></i> @item.Location
                         </p>
-                        <p class="card-text small">
+                        <p class="card-text small text-secondary">
                             @item.Address
                         </p>
                     </div>
 
-                    <div class="card-footer bg-white border-top-0 text-end">
-                        <div class="btn-group" role="group">
-                            <a asp-action="Details" asp-route-id="@item.HotelId" class="btn btn-outline-secondary btn-sm">View</a>
-                            <a asp-action="Edit" asp-route-id="@item.HotelId" class="btn btn-outline-primary btn-sm">Edit</a>
-                            <a asp-action="Delete" asp-route-id="@item.HotelId" class="btn btn-outline-danger btn-sm">Delete</a>
-                        </div>
+                    <div class="card-footer bg-white border-0 pb-3 pt-0 d-flex justify-content-between">
+                        <a asp-action="Details" asp-route-id="@item.HotelId" class="btn btn-outline-secondary btn-sm flex-grow-1 me-1">View</a>
+                        <a asp-action="Edit" asp-route-id="@item.HotelId" class="btn btn-outline-primary btn-sm flex-grow-1 me-1">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@item.HotelId" class="btn btn-outline-danger btn-sm flex-grow-1">Delete</a>
                     </div>
                 </div>
             </div>

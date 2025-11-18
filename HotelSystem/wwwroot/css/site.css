@@ -1,41 +1,91 @@
+/* 1. GLOBAL VARIABLES & THEME CONFIGURATION */
+:root {
+    /* Brand Palette */
+    --brand-mustard: #F3C568; /* Primary Action */
+    --brand-cream: #F7F2EA; /* Background */
+    --brand-pink: #F0CDC6; /* Soft Accent */
+    --brand-sage: #7BA099; /* Secondary/Info */
+    --brand-salmon: #F08B8B; /* Alert/Danger */
+    /* Bootstrap Overrides (Mapping Brand to Semantic roles) */
+    --bs-primary: var(--brand-sage);
+    --bs-warning: var(--brand-mustard);
+    --bs-danger: var(--brand-salmon);
+    --bs-body-bg: var(--brand-cream);
+}
+
+/* 2. BASE ELEMENT STYLES */
 html {
-  font-size: 14px;
+    position: relative;
+    min-height: 100%;
+    font-size: 14px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 16px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    display: flex;
+    flex-direction: column; /* Stack elements vertically */
+    min-height: 100vh; /* Minimum height is the full viewport height */
+    background-color: var(--bs-body-bg);
+    color: #333;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.container {
+    flex: 1; /* Grows to fill empty space */
+}
+
+/* 3. BOOTSTRAP OVERRIDES & FORM STYLES */
+
+/* Updated focus ring to use Brand Mustard instead of default Blue */
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--brand-mustard);
+    border-color: var(--brand-mustard);
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+    color: var(--bs-secondary-color);
+    text-align: end;
 }
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+    text-align: start;
 }
 
-/*Hotels/Index*/
+/* 4. COMPONENT: NAVBAR */
+.navbar-custom {
+    background-color: var(--brand-sage);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
 
+    .navbar-custom .navbar-brand,
+    .navbar-custom .nav-link {
+        color: white !important;
+    }
+
+/* 5. COMPONENT: BUTTONS */
+.btn-brand-primary {
+    background-color: var(--brand-mustard);
+    color: #fff;
+    border: none;
+}
+
+    .btn-brand-primary:hover {
+        background-color: #d4aa52; /* Slightly darker mustard */
+        color: #fff;
+    }
+
+/* 6. COMPONENT: HOTEL CARDS */
+/* Used in Hotels/Index */
 .hotel-card {
     transition: transform 0.2s;
     border: none;
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    background-color: #fff; /* Ensure cards stay white against the cream background */
 }
 
     .hotel-card:hover {
@@ -44,7 +94,7 @@ body {
     }
 
 .hotel-icon {
-    color: #0d6efd; /* Bootstrap primary blue */
+    /* Fixed: Changed from hardcoded blue to your Brand Sage */
+    color: var(--bs-primary);
     margin-right: 5px;
 }
-
