@@ -21,7 +21,7 @@ namespace HotelSystem.Controllers
             _webHostEnvironment = webHostEnvironment;
         }
 
-        // GET: Hotels
+        // GET: Hotels    
         public async Task<IActionResult> Index()
         {
             return View(await _context.Hotels.ToListAsync());
