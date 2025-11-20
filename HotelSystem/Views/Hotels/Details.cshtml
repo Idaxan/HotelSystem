@@ -35,18 +35,60 @@
                     <h6 class="text-uppercase text-muted small fw-bold">Address</h6>
                     <p class="mb-4">@Model.Address</p>
 
-                    <h6 class="text-uppercase text-muted small fw-bold">Floors</h6>
-                    <div class="mb-4">
-                        <span class="badge bg-light text-dark border me-1">WiFi</span>
-                        <span class="badge bg-light text-dark border me-1">Parking</span>
-                        <span class="badge bg-light text-dark border">Pool</span>
-                    </div>
-
                     <hr class="my-4">
 
                     <div class="d-flex gap-2">
-                        <a asp-action="Edit" asp-route-id="@Model?.HotelId" class="btn btn-brand-primary px-4">Edit Details</a>
-                        <a asp-action="Index" class="btn btn-outline-secondary px-4">Back to List</a>
+                        <a asp-action="Edit" asp-route-id="@Model?.HotelId" class="btn btn-brand-primary px-4">
+                            <i class="bi bi-pencil-square me-2"></i>Edit
+                        </a>
+
+                        <a asp-action="Delete" asp-route-id="@Model?.HotelId" class="btn btn-outline-danger px-4">
+                            <i class="bi bi-trash me-2"></i>Delete
+                        </a>
+
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4 ms-auto">
+                            Back to List
+                        </a>
+                    </div>
+                    <div class="mt-5">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h4 class="fw-bold mb-0" style="color: var(--brand-sage);">Hotel Floors</h4>
+
+                            <a asp-controller="Floors" asp-action="Create" asp-route-hotelId="@Model.HotelId" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-plus-lg"></i> Add Floor
+                            </a>
+                        </div>
+
+                        @if (Model.Floors != null && Model.Floors.Any())
+                        {
+                            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                                @foreach (var floor in Model.Floors)
+                                {
+                                    <div class="col">
+                                        <a asp-controller="Floors" asp-action="Details" asp-route-id="@floor.FloorId" class="text-decoration-none">
+                                            <div class="card h-100 border shadow-sm hover-shadow transition-all">
+                                                <div class="card-body d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <h5 class="card-title fw-bold text-dark mb-1">@floor.FloorName</h5>
+                                                        <p class="card-text text-muted small">
+                                                            <i class="bi bi-door-closed"></i> @floor.Rooms.Count Rooms
+                                                        </p>
+                                                    </div>
+                                                    <i class="bi bi-chevron-right text-primary"></i>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-light border text-center py-5">
+                                <i class="bi bi-layers fs-1 text-muted"></i>
+                                <p class="mt-2">No floors found for this hotel.</p>
+                            </div>
+                        }
                     </div>
                 </div>
             </div>

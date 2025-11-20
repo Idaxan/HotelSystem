@@ -28,27 +28,28 @@ namespace HotelSystem.Controllers
         // GET: Floors/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var floor = await _context.Floors
-                .Include(f => f.Hotel)
+                .Include(f => f.Hotel)          // Keep context of which hotel we are in
+                .Include(f => f.Rooms)          // Load the rooms for this floor
+                .ThenInclude(r => r.RoomType)   // Load types (Single/Deluxe)
                 .FirstOrDefaultAsync(m => m.FloorId == id);
-            if (floor == null)
-            {
-                return NotFound();
-            }
+
+            if (floor == null) return NotFound();
 
             return View(floor);
         }
 
         // GET: Floors/Create
-        public IActionResult Create()
+        public IActionResult Create(int? hotelId)
         {
-            // Use "HotelName" for the text
-            ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelName");
+            // If a hotelId was passed, select it. If not, select nothing.
+            ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelName", hotelId);
+
+            // Pass the ID to the view so we can lock the dropdown if needed
+            ViewBag.PreSelectedHotelId = hotelId;
+
             return View();
         }
 
@@ -61,10 +62,11 @@ namespace HotelSystem.Controllers
             {
                 _context.Add(floor);
                 await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+
+                // Redirect back to the Hotel Details page for a smoother workflow
+                return RedirectToAction("Details", "Hotels", new { id = floor.HotelId });
             }
 
-            // This is critical: Re-populate the list if validation fails
             ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelName", floor.HotelId);
             return View(floor);
         }

@@ -1,38 +1,62 @@
 ﻿@model HotelSystem.Models.Floor
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Create Floor";
 }
 
-<h1>TESTING THE VIEW</h1>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom-0 pt-4">
+                    <h4 class="mb-0" style="color: var(--brand-sage);">Add New Floor</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-<h4>Floor</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="HotelId" class="control-label"></label>
-                @Html.DropDownList("HotelId", (SelectList)ViewBag.HotelId, "Select a Hotel", new { @class = "form-control" })
-                <span asp-validation-for="HotelId" class="text-danger"></span>
+                        <div class="form-floating mb-3">
+                            @if (ViewBag.PreSelectedHotelId != null)
+                            {
+                                <input type="text" class="form-control" value="@((ViewData["HotelId"] as SelectList)?.SelectedValue)" disabled readonly />
+                                <label>Hotel</label>
+                                <input type="hidden" asp-for="HotelId" value="@ViewBag.PreSelectedHotelId" />
+                                <div class="form-text">Adding floor specifically to this hotel.</div>
+                            }
+                            else
+                            {
+                                <select asp-for="HotelId" class="form-control" asp-items="ViewBag.HotelId"></select>
+                                <label asp-for="HotelId">Select Hotel</label>
+                            }
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <input asp-for="FloorName" class="form-control" placeholder="e.g., First Floor" />
+                            <label asp-for="FloorName">Floor Name</label>
+                            <span asp-validation-for="FloorName" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-brand-primary btn-lg">Save Floor</button>
+
+                            @if (ViewBag.PreSelectedHotelId != null)
+                            {
+                                <a asp-controller="Hotels" asp-action="Details" asp-route-id="@ViewBag.PreSelectedHotelId" class="btn btn-light">Cancel</a>
+                            }
+                            else
+                            {
+                                <a asp-action="Index" class="btn btn-light">Cancel</a>
+                            }
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="form-group">
-                <label asp-for="FloorName" class="control-label"></label>
-                <input asp-for="FloorName" class="form-control" />
-                <span asp-validation-for="FloorName" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }

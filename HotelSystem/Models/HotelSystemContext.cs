@@ -549,5 +549,7 @@ public partial class HotelSystemContext : DbContext
         OnModelCreatingPartial(modelBuilder);
     }
 
+
+
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 }

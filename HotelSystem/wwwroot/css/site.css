@@ -1,12 +1,15 @@
 /* 1. GLOBAL VARIABLES & THEME CONFIGURATION */
 :root {
-    /* Brand Palette */
-    --brand-mustard: #F3C568; /* Primary Action */
-    --brand-cream: #F7F2EA; /* Background */
-    --brand-pink: #F0CDC6; /* Soft Accent */
-    --brand-sage: #7BA099; /* Secondary/Info */
-    --brand-salmon: #F08B8B; /* Alert/Danger */
-    /* Bootstrap Overrides (Mapping Brand to Semantic roles) */
+    /* --- NEW: Font Definitions --- */
+    --font-heading: 'Playfair Display', serif;
+    --font-body: 'Montserrat', sans-serif;
+    /* --- EXISTING: Brand Palette (Kept exactly as is) --- */
+    --brand-mustard: #F3C568;
+    --brand-cream: #F7F2EA;
+    --brand-pink: #F0CDC6;
+    --brand-sage: #7BA099;
+    --brand-salmon: #F08B8B;
+    /* Bootstrap Overrides */
     --bs-primary: var(--brand-sage);
     --bs-warning: var(--brand-mustard);
     --bs-danger: var(--brand-salmon);
@@ -28,15 +31,25 @@ html {
 
 body {
     display: flex;
-    flex-direction: column; /* Stack elements vertically */
-    min-height: 100vh; /* Minimum height is the full viewport height */
+    flex-direction: column;
+    min-height: 100vh;
     background-color: var(--bs-body-bg);
     color: #333;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    /* UPDATED: Switched from Segoe UI to Montserrat */
+    font-family: var(--font-body);
+}
+
+/* --- NEW SECTION: HEADINGS --- */
+/* Apply Playfair Display to all titles and the Navbar Logo */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+.display-1, .display-2, .display-3, .display-4, .display-5, .display-6,
+.navbar-brand {
+    font-family: var(--font-heading);
 }
 
 .container {
-    flex: 1; /* Grows to fill empty space */
+    flex: 1;
 }
 
 /* 3. BOOTSTRAP OVERRIDES & FORM STYLES */
@@ -97,4 +110,16 @@ body {
     /* Fixed: Changed from hardcoded blue to your Brand Sage */
     color: var(--bs-primary);
     margin-right: 5px;
+}
+
+/* Card Interaction Effects */
+.hover-shadow:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
+    /* Note: Make sure --brand-primary is defined in your :root variables */
+    border-color: var(--brand-primary, #0d6efd) !important;
+}
+
+.transition-all {
+    transition: all 0.2s ease-in-out;
 }

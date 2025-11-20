@@ -1,14 +1,14 @@
 ﻿@model IEnumerable<HotelSystem.Models.Hotel>
 
 @{
-    ViewData["Title"] = "Our Hotels";
+    ViewData["Title"] = "Hotel Management <3";
 }
 
 <div class="container py-5">
     <div class="d-flex justify-content-between align-items-center mb-5">
         <div>
-            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">Our Hotels</h1>
-            <p class="text-muted">Manage your properties and locations</p>
+            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">Hotel Administration Center</h1>
+            <p class="text-muted">Control every aspect of your properties: images, descriptions, locations, and rooms, all from here.</p>
         </div>
         <a asp-action="Create" class="btn btn-brand-primary px-4 rounded-pill">
             <i class="bi bi-plus-circle-fill me-2"></i>Add New Hotel
@@ -19,31 +19,31 @@
         @foreach (var item in Model)
         {
             <div class="col">
-                <div class="card h-100 hotel-card border-0 overflow-hidden">
+                <div class="card h-100 hotel-card border-0 overflow-hidden position-relative shadow-sm">
+
                     <div class="position-relative">
                         <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/600x400/F7F2EA/7BA099?text=No+Image" : item.ImageUrl)"
                              class="card-img-top"
                              alt="@item.HotelName"
                              style="height: 220px; object-fit: cover;">
-                        <div class="position-absolute top-0 end-0 m-2">
-                        </div>
                     </div>
 
                     <div class="card-body">
                         <h5 class="card-title fw-bold mb-1">@item.HotelName</h5>
+
                         <p class="card-text text-muted small mb-2">
                             <i class="bi bi-geo-alt-fill" style="color: var(--brand-mustard);"></i> @item.Location
                         </p>
+
                         <p class="card-text small text-secondary">
                             @item.Address
                         </p>
+
+                        <a asp-action="Details" asp-route-id="@item.HotelId" class="stretched-link">
+                            <span class="visually-hidden">View Details</span>
+                        </a>
                     </div>
 
-                    <div class="card-footer bg-white border-0 pb-3 pt-0 d-flex justify-content-between">
-                        <a asp-action="Details" asp-route-id="@item.HotelId" class="btn btn-outline-secondary btn-sm flex-grow-1 me-1">View</a>
-                        <a asp-action="Edit" asp-route-id="@item.HotelId" class="btn btn-outline-primary btn-sm flex-grow-1 me-1">Edit</a>
-                        <a asp-action="Delete" asp-route-id="@item.HotelId" class="btn btn-outline-danger btn-sm flex-grow-1">Delete</a>
-                    </div>
                 </div>
             </div>
         }

@@ -30,17 +30,14 @@ namespace HotelSystem.Controllers
         // GET: Hotels/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var hotel = await _context.Hotels
+                .Include(h => h.Floors)          // Load Floors
+                .ThenInclude(f => f.Rooms)       // Load Rooms just to count them (optional)
                 .FirstOrDefaultAsync(m => m.HotelId == id);
-            if (hotel == null)
-            {
-                return NotFound();
-            }
+
+            if (hotel == null) return NotFound();
 
             return View(hotel);
         }
