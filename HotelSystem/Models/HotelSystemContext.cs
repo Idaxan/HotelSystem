@@ -546,10 +546,21 @@ public partial class HotelSystemContext : DbContext
                 .HasConstraintName("users_ibfk_1");
         });
 
+        // 1. Hotel -> Floors (Cascade: Delete Hotel = Delete Floors)
+        modelBuilder.Entity<Hotel>()
+            .HasMany(h => h.Floors)
+            .WithOne(f => f.Hotel)
+            .HasForeignKey(f => f.HotelId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // 2. Floor -> Rooms (Cascade: Delete Floor = Delete Rooms)
+        modelBuilder.Entity<Floor>()
+            .HasMany(f => f.Rooms)
+            .WithOne(r => r.Floor)
+            .HasForeignKey(r => r.FloorId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         OnModelCreatingPartial(modelBuilder);
     }
-
-
-
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 }
