@@ -97,7 +97,7 @@ public partial class HotelSystemContext : DbContext
 
             entity.HasOne(d => d.Hotel).WithMany(p => p.Amenities)
                 .HasForeignKey(d => d.HotelId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("amenities_ibfk_3");
 
             entity.HasOne(d => d.Room).WithMany(p => p.Amenities)
@@ -147,6 +147,7 @@ public partial class HotelSystemContext : DbContext
 
             entity.HasOne(d => d.Room).WithMany(p => p.Assets)
                 .HasForeignKey(d => d.RoomId)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("assets_ibfk_1");
         });
 
@@ -310,7 +311,7 @@ public partial class HotelSystemContext : DbContext
 
             entity.HasOne(d => d.Hotel).WithMany(p => p.Floors)
                 .HasForeignKey(d => d.HotelId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("floors_ibfk_1");
         });
 
@@ -467,7 +468,7 @@ public partial class HotelSystemContext : DbContext
 
             entity.HasOne(d => d.Floor).WithMany(p => p.Rooms)
                 .HasForeignKey(d => d.FloorId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("rooms_ibfk_1");
 
             entity.HasOne(d => d.RoomType).WithMany(p => p.Rooms)
@@ -545,20 +546,6 @@ public partial class HotelSystemContext : DbContext
                 .HasForeignKey(d => d.RoleId)
                 .HasConstraintName("users_ibfk_1");
         });
-
-        // 1. Hotel -> Floors (Cascade: Delete Hotel = Delete Floors)
-        modelBuilder.Entity<Hotel>()
-            .HasMany(h => h.Floors)
-            .WithOne(f => f.Hotel)
-            .HasForeignKey(f => f.HotelId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // 2. Floor -> Rooms (Cascade: Delete Floor = Delete Rooms)
-        modelBuilder.Entity<Floor>()
-            .HasMany(f => f.Rooms)
-            .WithOne(r => r.Floor)
-            .HasForeignKey(r => r.FloorId)
-            .OnDelete(DeleteBehavior.Cascade);
 
         OnModelCreatingPartial(modelBuilder);
     }

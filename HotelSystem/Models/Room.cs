@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using System;
 using System.Collections.Generic;
 
 namespace HotelSystem.Models;
@@ -21,7 +22,9 @@ public partial class Room
 
     public virtual ICollection<Booking> Bookings { get; set; } = new List<Booking>();
 
+    [ValidateNever] // Add this attribute
     public virtual Floor Floor { get; set; } = null!;
 
+    [ValidateNever] // Add this attribute
     public virtual RoomType? RoomType { get; set; }
 }
