@@ -1,42 +1,116 @@
 ﻿@model HotelSystem.Models.Room
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Room Details";
+
+    // Helper for badge colors
+    var statusBadge = Model.RoomStatus switch
+    {
+        "Available" => "bg-success",
+        "Occupied" => "bg-danger",
+        "Maintenance" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
 }
 
-<h1>Details</h1>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
 
-<div>
-    <h4>Room</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.RoomStatus)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.RoomStatus)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Price)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Price)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Floor)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Floor.FloorId)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.RoomType)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.RoomType.RoomTypeId)
-        </dd>
-    </dl>
-</div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.RoomId">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+            <div class="card shadow-sm border-0 overflow-hidden mb-4">
+                <div class="card-header bg-white p-4 border-bottom">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="text-muted text-uppercase small fw-bold mb-1">Room Details</h5>
+                            <h1 class="display-5 fw-bold" style="color: var(--brand-sage);">Room #@Model.RoomId</h1>
+                        </div>
+                        <span class="badge @statusBadge rounded-pill fs-6 px-3 py-2">@Model.RoomStatus</span>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-muted small text-uppercase fw-bold">Location</h6>
+                            <p class="fs-5 mb-0">
+                                <i class="bi bi-buildings me-2 text-primary"></i>
+                                @(Model.Floor?.Hotel?.HotelName ?? "Unknown Hotel")
+                                <span class="text-muted mx-2">|</span>
+                                @(Model.Floor?.FloorName ?? "Unknown Floor")
+                            </p>
+                        </div>
+                        <div class="col-md-3">
+                            <h6 class="text-muted small text-uppercase fw-bold">Type</h6>
+                            <p class="fs-5 mb-0">@Model.RoomType?.RoomType1</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h6 class="text-muted small text-uppercase fw-bold">Price / Night</h6>
+                            <p class="fs-5 fw-bold text-success mb-0">$@String.Format("{0:0.00}", Model.Price)</p>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 border-top pt-4">
+                        <a asp-action="Edit" asp-route-id="@Model.RoomId" class="btn btn-brand-primary px-4">
+                            <i class="bi bi-pencil-square me-2"></i>Edit
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@Model.RoomId" class="btn btn-outline-danger px-4">
+                            <i class="bi bi-trash me-2"></i>Delete
+                        </a>
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4 ms-auto">
+                            Back to Inventory
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light p-4 border-bottom-0 d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0 fw-bold" style="color: var(--brand-sage);">Room Assets</h4>
+
+                </div>
+
+                <div class="card-body p-0">
+                    @if (Model.Assets != null && Model.Assets.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="ps-4">Asset Type</th>
+                                        <th>Condition</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var asset in Model.Assets)
+                                    {
+                                        <tr>
+                                            <td class="ps-4 fw-bold">
+                                                @asset.AssetType?.AssetTypeName
+                                                <div class="small text-muted fw-normal">@asset.AssetType?.Model</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-light text-dark border">@asset.AssetCondition</span>
+                                            </td>
+                                            <td>$@string.Format("{0:0.00}", asset.Price)</td>
+                                            <td>@asset.Quantity</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-box-seam fs-1 opacity-50"></i>
+                            <p class="mt-2 mb-0">No assets assigned to this room.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+    </div>
 </div>

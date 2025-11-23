@@ -19,28 +19,58 @@ namespace HotelSystem.Controllers
         }
 
         // GET: Rooms
-        public async Task<IActionResult> Index()
+        // GET: Rooms
+        public async Task<IActionResult> Index(int? hotelId, int? roomTypeId, string status)
         {
-            var hotelSystemContext = _context.Rooms.Include(r => r.Floor).Include(r => r.RoomType);
-            return View(await hotelSystemContext.ToListAsync());
+            // 1. Start with the base query including all relationships
+            var query = _context.Rooms
+                .Include(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Include(r => r.RoomType) // So we can see "Deluxe", "Single"
+                .AsQueryable();
+
+            // 2. Apply Filters if they are selected
+            if (hotelId.HasValue)
+            {
+                query = query.Where(r => r.Floor.HotelId == hotelId);
+            }
+
+            if (roomTypeId.HasValue)
+                query = query.Where(r => r.RoomTypeId == roomTypeId);
+
+            if (!string.IsNullOrEmpty(status))
+                query = query.Where(r => r.RoomStatus == status);
+
+            // 3. Populate the Dropdowns for the View
+            // We add specific "All" options in the View, so we just pass the raw data here
+            ViewData["HotelId"] = new SelectList(_context.Hotels, "HotelId", "HotelName", hotelId);
+            ViewData["RoomTypeId"] = new SelectList(_context.RoomTypes, "RoomTypeId", "RoomType1", roomTypeId);
+
+            // Hardcoded statuses matching your Database Enum
+            var statuses = new List<string> { "Available", "Occupied", "Maintenance", "Unavailable" };
+            ViewData["Status"] = new SelectList(statuses, status);
+
+            // 4. Pass the current filters back to View (so the dropdowns stay selected)
+            ViewData["CurrentHotel"] = hotelId;
+            ViewData["CurrentType"] = roomTypeId;
+            ViewData["CurrentStatus"] = status;
+
+            return View(await query.ToListAsync());
         }
 
         // GET: Rooms/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var room = await _context.Rooms
                 .Include(r => r.Floor)
-                .Include(r => r.RoomType)
+                    .ThenInclude(f => f.Hotel) // To show "Hotel California - Floor 1"
+                .Include(r => r.RoomType)      // To show "Deluxe Suite"
+                .Include(r => r.Assets)        // LOAD THE ASSETS
+                    .ThenInclude(a => a.AssetType) // Load the name like "TV", "Bed"
                 .FirstOrDefaultAsync(m => m.RoomId == id);
-            if (room == null)
-            {
-                return NotFound();
-            }
+
+            if (room == null) return NotFound();
 
             return View(room);
         }
@@ -74,18 +104,17 @@ namespace HotelSystem.Controllers
         // GET: Rooms/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var room = await _context.Rooms.FindAsync(id);
-            if (room == null)
-            {
-                return NotFound();
-            }
-            ViewData["FloorId"] = new SelectList(_context.Floors, "FloorId", "FloorId", room.FloorId);
-            ViewData["RoomTypeId"] = new SelectList(_context.RoomTypes, "RoomTypeId", "RoomTypeId", room.RoomTypeId);
+            if (room == null) return NotFound();
+
+            // CORRECT WAY: Select 'RoomType1' (the name) as the text property
+            ViewData["RoomTypeId"] = new SelectList(_context.RoomTypes, "RoomTypeId", "RoomType1", room.RoomTypeId);
+
+            // CORRECT WAY: Select 'FloorName' as the text property
+            ViewData["FloorId"] = new SelectList(_context.Floors, "FloorId", "FloorName", room.FloorId);
+
             return View(room);
         }
 
@@ -107,19 +136,17 @@ namespace HotelSystem.Controllers
                 {
                     _context.Update(room);
                     await _context.SaveChangesAsync();
+                    return RedirectToAction(nameof(Index));
                 }
-                catch (DbUpdateConcurrencyException)
+                catch (DbUpdateException ex)
                 {
-                    if (!RoomExists(room.RoomId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    // Add a user-friendly error message
+                    ModelState.AddModelError(string.Empty, "An error occurred while saving changes. Please check the price value and try again.");
                 }
-                return RedirectToAction(nameof(Index));
+                finally
+                {
+                    // Optional: code here runs whether or not an exception occurred
+                }
             }
             ViewData["FloorId"] = new SelectList(_context.Floors, "FloorId", "FloorId", room.FloorId);
             ViewData["RoomTypeId"] = new SelectList(_context.RoomTypes, "RoomTypeId", "RoomTypeId", room.RoomTypeId);
