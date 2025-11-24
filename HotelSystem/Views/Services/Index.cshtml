@@ -1,0 +1,58 @@
+﻿@model IEnumerable<HotelSystem.Models.Service>
+
+@{
+    ViewData["Title"] = "Hotel Services";
+}
+
+<div class="container py-5">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-end mb-5">
+        <div>
+            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">Services Menu</h1>
+            <p class="text-muted">Manage extra amenities and billable services.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-brand-primary rounded-pill px-4 shadow-sm">
+            <i class="bi bi-plus-lg me-2"></i>New Service
+        </a>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 border-0 shadow-sm hover-shadow transition-all position-relative">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="text-end">
+                                <h5 class="fw-bold text-success mb-0">$@item.StandardCost?.ToString("0.00")</h5>
+                                <small class="text-muted">standard rate</small>
+                            </div>
+                        </div>
+
+                        <h4 class="fw-bold text-dark mb-2" style="font-family: var(--font-heading);">
+                            @item.ServiceName
+                        </h4>
+
+                        <p class="text-secondary small mb-4" style="min-height: 40px;">
+                            @(item.ServiceDescription ?? "No description provided.")
+                        </p>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a asp-action="Details" asp-route-id="@item.ServiceId" class="stretched-link text-primary small fw-bold text-decoration-none">
+                                View Details <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-receipt fs-1 text-muted opacity-50"></i>
+            <p class="mt-3 text-muted">No services created yet.</p>
+        </div>
+    }
+</div>

@@ -33,10 +33,11 @@ public async Task<IActionResult> Index(int? hotelId)
     // Note: We include Floor so we can check the HotelId
     IQueryable<Room> roomQuery = _context.Rooms.Include(r => r.Floor);
 
-    IQueryable<Booking> bookingQuery = _context.Bookings
-        .Include(b => b.User)
-        .Include(b => b.Room)
-        .ThenInclude(r => r.Floor); // Need Floor to find the Hotel
+        IQueryable<Booking> bookingQuery = _context.Bookings
+            .Include(b => b.User)
+            .Include(b => b.Room)
+            .ThenInclude(r => r.Floor) // Need Floor to find the Hotel
+            .ThenInclude(f => f.Hotel);
 
     // 3. Apply Filter if a Hotel is selected
     if (hotelId.HasValue)

@@ -110,13 +110,13 @@
                         </a>
                     </div>
                     <div class="col-md-6">
-                        <a asp-controller="Rooms" asp-action="Index" class="d-flex align-items-center p-3 border rounded text-decoration-none text-dark hover-shadow transition-all bg-white">
+                        <a asp-controller="Assets" asp-action="Index" class="d-flex align-items-center p-3 border rounded text-decoration-none text-dark hover-shadow transition-all bg-white">
                             <div class="bg-light p-3 rounded me-3">
-                                <i class="bi bi-key fs-4 text-secondary"></i>
+                                <i class="bi bi-box-seam fs-4 text-secondary"></i>
                             </div>
                             <div>
-                                <h6 class="fw-bold mb-0">Room Inventory</h6>
-                                <small class="text-muted">Check status and pricing</small>
+                                <h6 class="fw-bold mb-0">Asset Inventory</h6>
+                                <small class="text-muted">Track furniture and equipment</small>
                             </div>
                         </a>
                     </div>
@@ -159,11 +159,7 @@
                                 <div>
                                     <h6 class="fw-bold mb-0">@booking.User?.FirstName @booking.User?.LastName</h6>
                                     <div class="text-muted small">
-                                        Room #@booking.RoomId
-                                        @if (booking.Room?.Floor != null)
-                                        {
-                                            <span>(@booking.Room.Floor.FloorName)</span>
-                                        }
+                                        Room @booking.Room?.FormattedRoomCode
                                     </div>
                                 </div>
                                 <span class="badge bg-light text-dark border">Pending</span>

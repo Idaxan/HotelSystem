@@ -1,30 +1,115 @@
 ﻿@model HotelSystem.Models.Floor
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Floor Details";
 }
 
-<h1>Details</h1>
+<div class="container py-5">
 
-<div>
-    <h4>Floor</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.FloorName)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.FloorName)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Hotel)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Hotel.HotelId)
-        </dd>
-    </dl>
-</div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.FloorId">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a asp-controller="Hotels" asp-action="Details" asp-route-id="@Model.HotelId" class="text-decoration-none text-muted">@Model.Hotel?.HotelName</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@Model.FloorName</li>
+                </ol>
+            </nav>
+            <h1 class="display-5 fw-bold" style="color: var(--brand-sage);">@Model.FloorName</h1>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a asp-controller="Rooms" asp-action="Create" asp-route-floorId="@Model.FloorId" class="btn btn-brand-primary">
+                <i class="bi bi-plus-lg me-2"></i>Add Room Here
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.FloorId" class="btn btn-outline-secondary">
+                <i class="bi bi-pencil"></i>
+            </a>
+            <a asp-controller="Hotels" asp-action="Details" asp-route-id="@Model.HotelId" class="btn btn-outline-secondary">
+                Back to Hotel
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="p-3 border rounded bg-white shadow-sm d-flex align-items-center">
+                <div class="bg-light p-3 rounded-circle me-3"><i class="bi bi-door-closed fs-4 text-primary"></i></div>
+                <div>
+                    <h6 class="text-muted small text-uppercase fw-bold mb-0">Total Rooms</h6>
+                    <span class="fs-4 fw-bold">@Model.Rooms.Count</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 border rounded bg-white shadow-sm d-flex align-items-center">
+                <div class="bg-light p-3 rounded-circle me-3"><i class="bi bi-check-circle fs-4 text-success"></i></div>
+                <div>
+                    <h6 class="text-muted small text-uppercase fw-bold mb-0">Available</h6>
+                    <span class="fs-4 fw-bold">@Model.Rooms.Count(r => r.RoomStatus == "Available")</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 border rounded bg-white shadow-sm d-flex align-items-center">
+                <div class="bg-light p-3 rounded-circle me-3"><i class="bi bi-person fs-4 text-danger"></i></div>
+                <div>
+                    <h6 class="text-muted small text-uppercase fw-bold mb-0">Occupied</h6>
+                    <span class="fs-4 fw-bold">@Model.Rooms.Count(r => r.RoomStatus == "Occupied")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="fw-bold mb-3" style="color: var(--brand-sage);">Room Layout</h4>
+
+    @if (Model.Rooms != null && Model.Rooms.Any())
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+            @foreach (var room in Model.Rooms)
+            {
+                // Status Color Logic
+                var statusColor = room.RoomStatus switch
+                {
+                    "Available" => "success",
+                    "Occupied" => "danger",
+                    "Maintenance" => "warning",
+                    _ => "secondary"
+                };
+                var textClass = $"text-{statusColor}";
+
+                <div class="col">
+                    <div class="card h-100 border-0 shadow-sm hover-shadow transition-all position-relative overflow-hidden">
+                        <div class="bg-@statusColor" style="height: 6px;"></div>
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h3 class="fw-bold mb-0 @textClass" style="font-family: var(--font-heading);">
+                                    @room.FormattedRoomCode
+                                </h3>
+                                <span class="badge bg-light text-dark border">@room.RoomType?.RoomType1</span>
+                            </div>
+
+                            <h5 class="fw-bold text-dark mb-3">$@string.Format("{0:0.##}", room.Price)</h5>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="dot bg-@statusColor rounded-circle" style="width: 10px; height: 10px;"></span>
+                                <span class="small fw-bold text-uppercase @textClass">@room.RoomStatus</span>
+                            </div>
+
+                            <a asp-controller="Rooms" asp-action="Details" asp-route-id="@room.RoomId" class="stretched-link">
+                                <span class="visually-hidden">View Room</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 border rounded bg-light">
+            <i class="bi bi-cone-striped fs-1 text-muted opacity-50"></i>
+            <p class="mt-3 text-muted">No rooms created on this floor yet.</p>
+            <a asp-controller="Rooms" asp-action="Create" class="btn btn-sm btn-outline-primary">Create First Room</a>
+        </div>
+    }
 </div>

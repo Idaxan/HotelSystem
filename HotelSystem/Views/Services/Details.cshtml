@@ -1,0 +1,45 @@
+﻿@model HotelSystem.Models.Service
+
+@{
+    ViewData["Title"] = "Service Details";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white p-4 border-bottom">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="text-muted text-uppercase small fw-bold mb-1">Service Detail</h5>
+                            <h1 class="display-5 fw-bold" style="color: var(--brand-sage);">@Model.ServiceName</h1>
+                        </div>
+                        <div class="text-end bg-light rounded p-3">
+                            <h2 class="fw-bold text-success mb-0">$@Model.StandardCost?.ToString("0.00")</h2>
+                            <small class="text-muted">Current Price</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <h6 class="fw-bold small text-uppercase text-dark mb-3">Description</h6>
+                    <p class="fs-5 text-secondary mb-5">
+                        @(Model.ServiceDescription ?? "No description available.")
+                    </p>
+
+                    <div class="d-flex gap-2 border-top pt-4">
+                        <a asp-action="Edit" asp-route-id="@Model.ServiceId" class="btn btn-brand-primary px-4 btn-lg">
+                            <i class="bi bi-pencil-square me-2"></i>Edit
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@Model.ServiceId" class="btn btn-outline-danger px-4 btn-lg">
+                            <i class="bi bi-trash me-2"></i>Delete
+                        </a>
+                        <a asp-action="Index" class="btn btn-outline-secondary px-4 ms-auto">
+                            Back to List
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

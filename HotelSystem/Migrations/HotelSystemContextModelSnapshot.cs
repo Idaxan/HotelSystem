@@ -607,6 +607,10 @@ namespace HotelSystem.Migrations
                         .HasColumnType("decimal(10,2)")
                         .HasDefaultValueSql("'0.00'");
 
+                    b.Property<string>("RoomNumber")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("RoomStatus")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("enum('Available','Occupied','Maintenance','Unavailable')")

@@ -1,53 +1,84 @@
 ﻿@model IEnumerable<HotelSystem.Models.AssetType>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Asset Catalog";
 }
 
-<h1>Index</h1>
+<div class="container py-5">
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.AssetTypeName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Model)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DefaultPrice)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.AssetTypeName)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Model)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Description)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.DefaultPrice)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.AssetTypeId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.AssetTypeId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.AssetTypeId">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-end mb-5">
+        <div>
+            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">Asset Catalog</h1>
+            <p class="text-muted">Manage standard equipment models and base costs.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Assets" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2"></i>Back to Inventory
+            </a>
+            <a asp-action="Create" class="btn btn-brand-primary rounded-pill px-4 shadow-sm">
+                <i class="bi bi-plus-lg me-2"></i>New Type
+            </a>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 border-0 shadow-sm hover-shadow transition-all position-relative overflow-hidden">
+                    <div class="card-body p-4">
+
+                        <div class="mb-3 position-relative">
+                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                            {
+                                <div class="ratio ratio-4x3 overflow-hidden rounded shadow-sm bg-light">
+                                    <img src="@item.ImageUrl" alt="@item.AssetTypeName" class="object-fit-cover" />
+                                </div>
+                                <div class="position-absolute top-0 end-0 m-2">
+                                    <span class="badge bg-white text-success shadow-sm border px-2 py-1">
+                                        $@item.DefaultPrice?.ToString("0.00")
+                                    </span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="icon-box bg-light rounded-circle p-3 text-center">
+                                        <i class="bi bi-tag-fill fs-4" style="color: var(--brand-sage);"></i>
+                                    </div>
+                                    <div class="text-end">
+                                        <h5 class="fw-bold text-success mb-0">$@item.DefaultPrice?.ToString("0.00")</h5>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <h4 class="fw-bold text-dark mb-1" style="font-family: var(--font-heading);">
+                            @item.AssetTypeName
+                        </h4>
+                        <p class="text-muted small fw-bold text-uppercase mb-3">
+                            Model: <span class="text-dark">@(item.Model ?? "N/A")</span>
+                        </p>
+
+                        <p class="text-secondary small text-truncate mb-4" style="min-height: 20px;">
+                            @(item.Description ?? "No description available.")
+                        </p>
+
+                        <div class="alert alert-light border py-2 px-3 d-flex align-items-center mb-3">
+                            <i class="bi bi-box-seam me-2 text-primary"></i>
+                            <span class="small fw-bold">
+                                @(item.Assets?.Count ?? 0) units in inventory
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a asp-action="Details" asp-route-id="@item.AssetTypeId" class="stretched-link text-primary small fw-bold text-decoration-none">
+                                View Details <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

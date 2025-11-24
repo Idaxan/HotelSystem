@@ -21,6 +21,7 @@ namespace HotelSystem.Controllers
         // GET: Floors
         public async Task<IActionResult> Index()
         {
+            // Include Hotel so we can show "Sunrise Hotel" instead of "1"
             var hotelSystemContext = _context.Floors.Include(f => f.Hotel);
             return View(await hotelSystemContext.ToListAsync());
         }
@@ -31,9 +32,9 @@ namespace HotelSystem.Controllers
             if (id == null) return NotFound();
 
             var floor = await _context.Floors
-                .Include(f => f.Hotel)          // Keep context of which hotel we are in
-                .Include(f => f.Rooms)          // Load the rooms for this floor
-                .ThenInclude(r => r.RoomType)   // Load types (Single/Deluxe)
+                .Include(f => f.Hotel)              // Get Hotel Name
+                .Include(f => f.Rooms)              // Get Rooms on this floor
+                    .ThenInclude(r => r.RoomType)   // Get "Single/Double"
                 .FirstOrDefaultAsync(m => m.FloorId == id);
 
             if (floor == null) return NotFound();

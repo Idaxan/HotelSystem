@@ -43,7 +43,14 @@
                             <label asp-for="RoomStatus">Current Status</label>
                             <span asp-validation-for="RoomStatus" class="text-danger"></span>
                         </div>
-
+                        <div class="form-floating mb-3">
+                            <input asp-for="RoomNumber" class="form-control" placeholder="Room Number" />
+                            <label asp-for="RoomNumber">Room Number (e.g. 101, 102)</label>
+                            <span asp-validation-for="RoomNumber" class="text-danger"></span>
+                            <div class="form-text text-muted">
+                                Enter just the number (e.g. "101"). The system will display it as "HOTEL-101".
+                            </div>
+                        </div>
                         <div class="form-floating mb-4">
                             <input asp-for="Price" class="form-control" placeholder="Price" />
                             <label asp-for="Price">Price per Night ($)</label>

@@ -1,41 +1,61 @@
 ﻿@model IEnumerable<HotelSystem.Models.Floor>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Floors";
 }
 
-<h1>Index</h1>
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">All Floors</h1>
+            <p class="text-muted">Manage levels and areas within your properties.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-brand-primary px-4 rounded-pill shadow-sm">
+            <i class="bi bi-plus-lg me-2"></i>Add New Floor
+        </a>
+    </div>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.FloorName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Hotel)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.FloorName)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Hotel.HotelId)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.FloorId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.FloorId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.FloorId">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+    @foreach (var group in Model.GroupBy(f => f.Hotel?.HotelName ?? "Unassigned"))
+    {
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="bi bi-buildings-fill me-2" style="color: var(--brand-mustard);"></i>
+                    @group.Key
+                </h5>
+            </div>
+            <div class="list-group list-group-flush">
+                @foreach (var item in group)
+                {
+                    <div class="list-group-item p-3 d-flex justify-content-between align-items-center hover-shadow transition-all">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-box bg-light rounded-circle p-2 me-3 text-center" style="width: 40px; height: 40px;">
+                                <span class="fw-bold" style="color: var(--brand-sage);">@item.FloorName.Substring(0, 1)</span>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 fw-bold">@item.FloorName</h6>
+                                <small class="text-muted">Floor ID: @item.FloorId</small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-3">
+                            <a asp-action="Details" asp-route-id="@item.FloorId" class="btn btn-sm btn-outline-primary px-3 rounded-pill">
+                                View Rooms
+                            </a>
+
+                            <div class="dropdown">
+                                <button class="btn btn-link text-muted p-0" type="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
+                                    <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@item.FloorId"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                    <li><a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@item.FloorId"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

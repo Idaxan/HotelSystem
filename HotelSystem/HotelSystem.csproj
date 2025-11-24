@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Folder Include="wwwroot\images\hotels\" />
+    <Folder Include="wwwroot\images\assets\" />
   </ItemGroup>
 
 </Project>

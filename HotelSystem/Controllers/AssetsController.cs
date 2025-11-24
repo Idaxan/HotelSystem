@@ -21,26 +21,26 @@ namespace HotelSystem.Controllers
         // GET: Assets
         public async Task<IActionResult> Index()
         {
-            var hotelSystemContext = _context.Assets.Include(a => a.AssetType).Include(a => a.Room);
-            return View(await hotelSystemContext.ToListAsync());
+            var assets = _context.Assets
+                .Include(a => a.AssetType) // Get "TV", "Bed"
+                .Include(a => a.Room)      // Get Room info
+                    .ThenInclude(r => r.Floor)
+                        .ThenInclude(f => f.Hotel); // Get Hotel info for the smart code "SUN-101"
+
+            return View(await assets.ToListAsync());
         }
 
         // GET: Assets/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var asset = await _context.Assets
                 .Include(a => a.AssetType)
-                .Include(a => a.Room)
+                .Include(a => a.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
                 .FirstOrDefaultAsync(m => m.AssetId == id);
-            if (asset == null)
-            {
-                return NotFound();
-            }
+
+            if (asset == null) return NotFound();
 
             return View(asset);
         }
@@ -71,77 +71,72 @@ namespace HotelSystem.Controllers
             return View(asset);
         }
 
+        // POST: Assets/CreateFromRoom
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateFromRoom([Bind("AssetId,RoomId,AssetTypeId,AssetCondition,Quantity,Price")] Asset asset)
+        {
+            if (ModelState.IsValid)
+            {
+                _context.Add(asset);
+                await _context.SaveChangesAsync();
+
+                // Redirect BACK to the Room Details page
+                return RedirectToAction("Details", "Rooms", new { id = asset.RoomId });
+            }
+
+            // If invalid, just go back to the room (a quick fail-safe)
+            return RedirectToAction("Details", "Rooms", new { id = asset.RoomId });
+        }
+
         // GET: Assets/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var asset = await _context.Assets.FindAsync(id);
-            if (asset == null)
-            {
-                return NotFound();
-            }
-            ViewData["AssetTypeId"] = new SelectList(_context.AssetTypes, "AssetTypeId", "AssetTypeId", asset.AssetTypeId);
-            ViewData["RoomId"] = new SelectList(_context.Rooms, "RoomId", "RoomId", asset.RoomId);
+            if (asset == null) return NotFound();
+
+            // Dropdowns for Foreign Keys
+            ViewData["AssetTypeId"] = new SelectList(_context.AssetTypes, "AssetTypeId", "AssetTypeName", asset.AssetTypeId);
+            ViewData["RoomId"] = new SelectList(_context.Rooms, "RoomId", "RoomNumber", asset.RoomId); // Or use Formatted Code if available
+
             return View(asset);
         }
 
         // POST: Assets/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("AssetId,RoomId,AssetTypeId,AssetCondition,Quantity,Price")] Asset asset)
         {
-            if (id != asset.AssetId)
-            {
-                return NotFound();
-            }
+            if (id != asset.AssetId) return NotFound();
 
             if (ModelState.IsValid)
             {
-                try
-                {
-                    _context.Update(asset);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!AssetExists(asset.AssetId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
+                _context.Update(asset);
+                await _context.SaveChangesAsync();
+
+                // Smart Redirect: Go back to the Details page we just came from
+                return RedirectToAction(nameof(Details), new { id = asset.AssetId });
             }
-            ViewData["AssetTypeId"] = new SelectList(_context.AssetTypes, "AssetTypeId", "AssetTypeId", asset.AssetTypeId);
-            ViewData["RoomId"] = new SelectList(_context.Rooms, "RoomId", "RoomId", asset.RoomId);
+
+            // Reload Dropdowns if error
+            ViewData["AssetTypeId"] = new SelectList(_context.AssetTypes, "AssetTypeId", "AssetTypeName", asset.AssetTypeId);
+            ViewData["RoomId"] = new SelectList(_context.Rooms, "RoomId", "RoomNumber", asset.RoomId);
             return View(asset);
         }
 
         // GET: Assets/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var asset = await _context.Assets
                 .Include(a => a.AssetType)
                 .Include(a => a.Room)
                 .FirstOrDefaultAsync(m => m.AssetId == id);
-            if (asset == null)
-            {
-                return NotFound();
-            }
+
+            if (asset == null) return NotFound();
 
             return View(asset);
         }
@@ -154,11 +149,15 @@ namespace HotelSystem.Controllers
             var asset = await _context.Assets.FindAsync(id);
             if (asset != null)
             {
-                _context.Assets.Remove(asset);
-            }
+                // Store RoomId so we can go back to the Room after deleting the asset
+                int roomId = asset.RoomId ?? 0;
 
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+                _context.Assets.Remove(asset);
+                await _context.SaveChangesAsync();
+
+                if (roomId > 0) return RedirectToAction("Details", "Rooms", new { id = roomId });
+            }
+            return RedirectToAction("Index", "Rooms");
         }
 
         private bool AssetExists(int id)

@@ -10,6 +10,7 @@ public partial class Room
 
     public int FloorId { get; set; }
 
+    public string? RoomNumber { get; set; }
     public int? RoomTypeId { get; set; }
 
     public string? RoomStatus { get; set; }
