@@ -1,0 +1,81 @@
+﻿@model HotelSystem.Models.ViewModels.BookingCreateViewModel
+
+@{
+    ViewData["Title"] = "New Booking";
+}
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white border-bottom-0 pt-4">
+                    <h4 class="mb-0 fw-bold" style="color: var(--brand-sage);">Create New Reservation</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="mb-4">
+                            <label asp-for="UserId" class="form-label fw-bold small text-uppercase text-muted">Guest</label>
+                            <select asp-for="UserId" class="form-select form-select-lg" asp-items="Model.GuestList">
+                                <option disabled selected>-- Select a Guest --</option>
+                            </select>
+                            <span asp-validation-for="UserId" class="text-danger"></span>
+                            <div class="form-text"><a asp-controller="Users" asp-action="Create" class="text-decoration-none">Create new user</a> if they aren't listed.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="RoomId" class="form-label fw-bold small text-uppercase text-muted">Room</label>
+                            <select asp-for="RoomId" class="form-select form-select-lg" asp-items="Model.RoomList">
+                                <option disabled selected>-- Select a Room --</option>
+                            </select>
+                            <span asp-validation-for="RoomId" class="text-danger"></span>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="CheckIn" class="form-label fw-bold small text-uppercase text-muted">Check-In</label>
+                                <input asp-for="CheckIn" class="form-control" type="date" />
+                                <span asp-validation-for="CheckIn" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="CheckOut" class="form-label fw-bold small text-uppercase text-muted">Check-Out</label>
+                                <input asp-for="CheckOut" class="form-control" type="date" />
+                                <span asp-validation-for="CheckOut" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-brand-primary btn-lg">Confirm Booking</button>
+                            <a asp-action="Index" class="btn btn-light text-muted">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-light border-0 p-4">
+                <h6 class="fw-bold" style="color: var(--brand-sage);">Booking Policies</h6>
+                <ul class="small text-muted ps-3 mb-4">
+                    <li>Check-in time starts at 3:00 PM.</li>
+                    <li>Payment is pending until confirmed by reception.</li>
+                    <li>Cancellation is allowed up to 24h before check-in.</li>
+                </ul>
+
+                <div class="alert alert-warning border-0 d-flex align-items-center" role="alert">
+                    <i class="bi bi-exclamation-circle-fill fs-4 me-3"></i>
+                    <div class="small">
+                        Ensure the room status is <strong>Available</strong> before booking.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

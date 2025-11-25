@@ -1,14 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using HotelSystem.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using HotelSystem.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;  
+using System.Threading.Tasks;
 
 namespace HotelSystem.Controllers
 {
+    [Authorize(Roles = "Admin")] // <--- ONLY LOGGED-IN ADMINS ALLOWED
     public class UsersController : Controller
     {
         private readonly HotelSystemContext _context;
@@ -44,27 +46,27 @@ namespace HotelSystem.Controllers
             return View(user);
         }
 
-        // GET: Users/Create
+        // GET: Users/Create (The Admin-only creation form)
         public IActionResult Create()
         {
-            ViewData["RoleId"] = new SelectList(_context.Roles, "RoleId", "RoleId");
+            // Pass roles to the view so the Admin can select "Admin" or "Guest"
+            ViewData["RoleId"] = new SelectList(_context.Roles, "RoleId", "RoleName");
             return View();
         }
 
         // POST: Users/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("UserId,RoleId,Username,Password,DocumentId,FirstName,LastName,Email,Phone,CreatedAt")] User user)
+        public async Task<IActionResult> Create([Bind("UserId,FirstName,LastName,Email,Phone,Username,Password,DocumentId,RoleId")] User user)
         {
             if (ModelState.IsValid)
             {
+                user.CreatedAt = DateTime.Now;
                 _context.Add(user);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["RoleId"] = new SelectList(_context.Roles, "RoleId", "RoleId", user.RoleId);
+            ViewData["RoleId"] = new SelectList(_context.Roles, "RoleId", "RoleName", user.RoleId);
             return View(user);
         }
 

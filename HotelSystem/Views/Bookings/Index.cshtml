@@ -1,0 +1,117 @@
+﻿@model IEnumerable<HotelSystem.Models.Booking>
+
+@{
+    ViewData["Title"] = "Reservations";
+}
+
+<div class="container py-5">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-end mb-5">
+        <div>
+            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">Reservations</h1>
+            <p class="text-muted">Manage guest bookings, check-ins, and departures.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-brand-primary rounded-pill px-4 shadow-sm">
+            <i class="bi bi-calendar-plus me-2"></i>New Booking
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-2 d-flex gap-2">
+            <a asp-action="Index" class="btn btn-sm px-3 rounded-pill @(ViewBag.CurrentFilter == null ? "btn-dark" : "btn-light")">All</a>
+            <a asp-action="Index" asp-route-status="Pending" class="btn btn-sm px-3 rounded-pill @(ViewBag.CurrentFilter == "Pending" ? "btn-dark" : "btn-light")">Pending</a>
+            <a asp-action="Index" asp-route-status="Confirmed" class="btn btn-sm px-3 rounded-pill @(ViewBag.CurrentFilter == "Confirmed" ? "btn-dark" : "btn-light")">Confirmed</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 py-3">Guest</th>
+                        <th class="py-3">Room</th>
+                        <th class="py-3">Dates</th>
+                        <th class="py-3">Nights</th>
+                        <th class="py-3">Status</th>
+                        <th class="text-end pe-4 py-3">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        // Calculate Nights & Cost on the fly
+                        var nights = (item.CheckOut - item.CheckIn)?.Days ?? 0;
+                        // Use safe navigation ?. in case Room is null
+                        var totalCost = (item.Room?.Price ?? 0) * nights;
+
+                        // Status Badge Color
+                        var statusColor = item.BookingStatus?.StatusName switch
+                        {
+                            "Pending" => "bg-warning text-dark",
+                            "Confirmed" => "bg-primary",
+                            "CheckedIn" => "bg-success",
+                            "Cancelled" => "bg-danger",
+                            _ => "bg-secondary"
+                        };
+
+                        <tr>
+                            <td class="ps-4 fw-bold">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-light rounded-circle p-2 me-2">
+                                        <i class="bi bi-person text-secondary"></i>
+                                    </div>
+                                    <div>
+                                        @item.User?.FirstName @item.User?.LastName
+                                        <div class="small text-muted fw-normal">@item.User?.Email</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (item.Room != null)
+                                {
+                                    <span class="badge bg-light text-dark border">
+                                        @item.Room.FormattedRoomCode
+                                    </span>
+                                    <div class="small text-muted mt-1">@item.Room.RoomType?.RoomType1</div>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">Unassigned</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column small">
+                                    <span><i class="bi bi-box-arrow-in-right text-success me-1"></i> @(item.CheckIn.HasValue ? item.CheckIn.Value.ToString("MMM dd", System.Globalization.CultureInfo.InvariantCulture) : "")</span>
+                                    <span><i class="bi bi-box-arrow-right text-danger me-1"></i> @(item.CheckOut.HasValue ? item.CheckOut.Value.ToString("MMM dd", System.Globalization.CultureInfo.InvariantCulture) : "")</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-bold">@nights</div>
+                                <div class="small text-muted">$@totalCost.ToString("N0")</div>
+                            </td>
+                            <td>
+                                <span class="badge @statusColor rounded-pill">
+                                    @(item.BookingStatus?.StatusName ?? "Unknown")
+                                </span>
+                                <div class="small text-muted mt-1">@item.PaymentStatus</div>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a asp-action="Details" asp-route-id="@item.BookingId" class="btn btn-sm btn-outline-secondary">
+                                    Details
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-calendar-x fs-1 opacity-50"></i>
+                <p class="mt-2">No bookings found.</p>
+            </div>
+        }
+    </div>
+</div>

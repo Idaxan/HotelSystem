@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Http;
 
 namespace HotelSystem.Models;
 
@@ -16,6 +18,8 @@ public partial class FoodMenu
     public string? Category { get; set; }
 
     public string? ImageUrl { get; set; }
+    [NotMapped]
+    public IFormFile? ImageFile { get; set; }
 
     public virtual ICollection<FoodOrderItem> FoodOrderItems { get; set; } = new List<FoodOrderItem>();
 }

@@ -1,0 +1,101 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - HotelSystem</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom shadow-sm fixed-top" style="height: 80px;">
+        <div class="container">
+            <a class="navbar-brand fs-3 fw-bold" asp-controller="Guest" asp-action="Index" style="font-family: var(--font-heading); color: var(--brand-sage);">
+                <i class="bi bi-buildings-fill me-2"></i>HotelSystem
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+
+                    <li class="nav-item">
+                        <a class="nav-link text-uppercase small fw-bold mx-2" asp-controller="Guest" asp-action="Index">Find a Room</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-uppercase small fw-bold mx-2" asp-controller="Guest" asp-action="MyBookings">My Bookings</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-uppercase small fw-bold mx-2" asp-controller="Guest" asp-action="Dining">Dining</a>
+                    </li>
+
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <li class="nav-item ms-3 d-flex align-items-center gap-3">
+                            <span class="text-muted small fw-bold">
+                                Hi, @(User.FindFirst("FullName")?.Value ?? User.Identity.Name)
+                            </span>
+                            <a class="btn btn-outline-danger rounded-pill px-4 btn-sm" asp-controller="Account" asp-action="Logout">
+                                Logout
+                            </a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item ms-3">
+                            <a class="btn btn-brand-primary rounded-pill px-4" asp-controller="Account" asp-action="Login">
+                                Log In
+                            </a>
+                        </li>
+                    }
+
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div style="padding-top: 80px; min-height: 90vh; background-color: var(--brand-cream);">
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="container pt-4">
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-circle-fill me-2"></i>
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+        @RenderBody()
+    </div>
+
+    <footer class="bg-dark text-white py-5 mt-auto">
+        <div class="container text-center">
+            <h4 class="fw-bold mb-3" style="font-family: var(--font-heading);">HotelSystem</h4>
+            <p class="text-white-50 small">Experience luxury and comfort.</p>
+
+            <div class="d-flex justify-content-center gap-3 mt-4">
+                <a href="#" class="text-white-50"><i class="bi bi-facebook"></i></a>
+                <a href="#" class="text-white-50"><i class="bi bi-instagram"></i></a>
+                <a href="#" class="text-white-50"><i class="bi bi-twitter"></i></a>
+            </div>
+
+            <div class="mt-4 text-white-50 small">
+                &copy; 2025 - HotelSystem
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

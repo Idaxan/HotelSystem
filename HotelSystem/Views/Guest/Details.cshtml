@@ -1,0 +1,58 @@
+﻿@model HotelSystem.Models.Room
+@{
+    Layout = "_GuestLayout"; ViewData["Title"] = "Room Details";
+}
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 overflow-hidden mb-4">
+                <div class="ratio ratio-16x9 bg-secondary">
+                    <img src="https://placehold.co/800x450/7BA099/FFFFFF?text=Room+View" class="object-fit-cover" alt="Room">
+                </div>
+                <div class="card-body p-4">
+                    <h2 class="fw-bold" style="color: var(--brand-sage);">@Model.RoomType?.RoomType1</h2>
+                    <p class="text-muted mb-4">@Model.Floor?.Hotel?.HotelName - @Model.Floor?.FloorName</p>
+
+                    <h5 class="fw-bold mb-3">Room Features</h5>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @foreach (var asset in Model.Assets)
+                        {
+                            <span class="badge bg-light text-dark border p-2">
+                                <i class="bi bi-check-circle me-1 text-success"></i> @asset.AssetType?.AssetTypeName
+                            </span>
+                        }
+                    </div>
+
+                    <h5 class="fw-bold mb-3">Description</h5>
+                    <p class="text-muted">Experience luxury in our @Model.RoomType?.RoomType1 suite. Perfect for relaxation.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow border-0 p-4 sticky-top" style="top: 100px;">
+                <h4 class="fw-bold mb-0">$@((Model.Price ?? 0).ToString("0")) <span class="fs-6 text-muted fw-normal">/ night</span></h4>
+                <hr>
+
+                <form method="get" asp-action="Book">
+                    <input type="hidden" name="roomId" value="@Model.RoomId" />
+
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">Check In</label>
+                        <input type="date" name="checkIn" value="@(((DateTime)ViewBag.CheckIn).ToString("yyyy-MM-dd"))" class="form-control bg-light" readonly />
+                    </div>
+                    <div class="mb-4">
+                        <label class="small fw-bold text-muted">Check Out</label>
+                        <input type="date" name="checkOut" value="@(((DateTime)ViewBag.CheckOut).ToString("yyyy-MM-dd"))" class="form-control bg-light" readonly />
+                        <div class="form-text text-end"><a asp-action="Index" class="text-decoration-none">Change Dates</a></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-brand-primary w-100 py-3 fw-bold rounded-pill shadow-sm">
+                        Book This Room
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

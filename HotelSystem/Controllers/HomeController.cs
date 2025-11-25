@@ -1,9 +1,11 @@
 using HotelSystem.Models;
 using HotelSystem.Models.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
+[Authorize(Roles = "Admin")] // <--- THIS LOCKS THE ENTIRE CONTROLLER
 public class HomeController : Controller
 {
     private readonly HotelSystemContext _context;

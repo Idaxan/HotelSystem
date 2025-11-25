@@ -1,15 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using HotelSystem.Models;
+using Microsoft.AspNetCore.Hosting; // Required for file handling
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using HotelSystem.Models;
-using Microsoft.AspNetCore.Hosting; // Required for file handling
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 
 namespace HotelSystem.Controllers
 {
+    [Authorize(Roles = "Admin")] // <--- THIS LOCKS THE ENTIRE CONTROLLER
     public class HotelsController : Controller
     {
         private readonly HotelSystemContext _context;

@@ -1,59 +1,97 @@
 ﻿@model IEnumerable<HotelSystem.Models.FoodMenu>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Dining Menu";
+    var categories = ViewBag.Categories as List<string>;
 }
 
-<h1>Index</h1>
+<div class="container py-5">
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.FoodName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FoodDescription)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Price)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Category)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ImageUrl)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.FoodName)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FoodDescription)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Price)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Category)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ImageUrl)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.MenuId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.MenuId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.MenuId">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-end mb-5">
+        <div>
+            <h1 class="display-6 fw-bold" style="color: var(--brand-sage);">Dining & Room Service</h1>
+            <p class="text-muted">Manage food items, prices, and daily specials.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-brand-primary rounded-pill px-4 shadow-sm">
+            <i class="bi bi-plus-lg me-2"></i>Add Item
+        </a>
+    </div>
+
+    <div class="mb-4 d-flex gap-2 overflow-auto pb-2">
+        <a asp-action="Index"
+           class="btn rounded-pill px-4 @(string.IsNullOrEmpty(ViewBag.CurrentCategory) ? "btn-dark" : "btn-light border")">
+            All Items
+        </a>
+        @if (categories != null)
+        {
+            foreach (var cat in categories)
+            {
+                <a asp-action="Index" asp-route-category="@cat"
+                   class="btn rounded-pill px-4 @(ViewBag.CurrentCategory == cat ? "btn-dark" : "btn-light border")">
+                    @cat
+                </a>
+            }
+        }
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 border-0 shadow-sm hover-shadow transition-all position-relative overflow-hidden">
+
+                    <div class="ratio ratio-16x9 bg-light">
+                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl" class="object-fit-cover" alt="@item.FoodName" />
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-center justify-content-center text-muted">
+                                <i class="bi bi-cup-hot-fill fs-1 opacity-25"></i>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="position-absolute top-0 start-0 m-3">
+                        <span class="badge bg-white text-dark shadow-sm fw-normal text-uppercase border">
+                            @item.Category
+                        </span>
+                    </div>
+
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h4 class="fw-bold text-dark mb-0" style="font-family: var(--font-heading);">
+                                @item.FoodName
+                            </h4>
+                            <h5 class="fw-bold text-success mb-0">
+                                $@((item.Price ?? 0).ToString("0.00"))
+                            </h5>
+                        </div>
+
+                        <p class="text-secondary small mb-4 flex-grow-1">
+                            @(item.FoodDescription ?? "Deliciously prepared.")
+                        </p>
+
+                        <div class="d-flex gap-2 border-top pt-3">
+                            <a asp-action="Edit" asp-route-id="@item.MenuId" class="btn btn-sm btn-light flex-grow-1 text-muted">
+                                <i class="bi bi-pencil me-1"></i> Edit
+                            </a>
+                            <a asp-action="Delete" asp-route-id="@item.MenuId" class="btn btn-sm btn-light text-danger">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-egg-fried fs-1 text-muted opacity-50"></i>
+            <p class="mt-3 text-muted">The kitchen is closed (No items found).</p>
+        </div>
+    }
+</div>
