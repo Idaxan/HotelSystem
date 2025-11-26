@@ -1,0 +1,46 @@
+﻿@model IEnumerable<HotelSystem.Models.FoodMenu>
+@{
+    Layout = "_GuestLayout"; ViewData["Title"] = "Dining";
+}
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="display-5 fw-bold" style="color: var(--brand-sage);">Hotel Dining</h1>
+        <p class="text-muted">Exquisite flavors delivered to your room.</p>
+    </div>
+
+    <div class="d-flex justify-content-center gap-2 mb-5">
+        <a asp-action="Dining" class="btn rounded-pill px-4 @(ViewBag.CurrentCategory == null ? "btn-dark" : "btn-light border")">All</a>
+        @foreach (var cat in ViewBag.Categories as List<string>)
+        {
+            <a asp-action="Dining" asp-route-category="@cat" class="btn rounded-pill px-4 @(ViewBag.CurrentCategory == cat ? "btn-dark" : "btn-light border")">@cat</a>
+        }
+    </div>
+
+    <div class="row g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="ratio ratio-16x9 bg-light">
+                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl" class="object-fit-cover" alt="@item.FoodName">
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-center justify-content-center text-muted"><i class="bi bi-cup-hot fs-1"></i></div>
+                        }
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <h5 class="fw-bold">@item.FoodName</h5>
+                            <h5 class="text-success">$@string.Format("{0:0.00}", item.Price)</h5>
+                        </div>
+                        <p class="text-muted small">@item.FoodDescription</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

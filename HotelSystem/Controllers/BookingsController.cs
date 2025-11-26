@@ -48,11 +48,16 @@ namespace HotelSystem.Controllers
             if (id == null) return NotFound();
 
             var booking = await _context.Bookings
-                .Include(b => b.User)
-                .Include(b => b.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
-                .Include(b => b.Room).ThenInclude(r => r.RoomType)
+                .Include(b => b.Room)
                 .Include(b => b.BookingStatus)
-                .Include(b => b.Payments) // IMPORTANT: Load payments for the history table
+                .Include(b => b.BookingServices)
+                    .ThenInclude(bs => bs.Service) // Load Service names
+                .Include(b => b.BookingAmenities)
+                    .ThenInclude(ba => ba.Amenity)
+                    .ThenInclude(a => a.AmenityType) // Load Amenity names
+                .Include(b => b.FoodOrders)
+                    .ThenInclude(fo => fo.FoodOrderItems)
+                    .ThenInclude(foi => foi.Menu) // Load Food names
                 .FirstOrDefaultAsync(m => m.BookingId == id);
 
             if (booking == null) return NotFound();
@@ -75,7 +80,7 @@ namespace HotelSystem.Controllers
                         Value = u.UserId.ToString(),
                         Text = $"{u.FirstName} {u.LastName} ({u.Username})"
                     }).ToList(),
-
+                
                 // 2. Room Dropdown (Formatted nicely: "SUN-101 - Single ($45)")
                 RoomList = _context.Rooms
                     .Include(r => r.Floor).ThenInclude(f => f.Hotel)
@@ -91,6 +96,7 @@ namespace HotelSystem.Controllers
 
             return View(viewModel);
         }
+
 
         // POST: Bookings/Create
         [HttpPost]
@@ -110,8 +116,8 @@ namespace HotelSystem.Controllers
                     {
                         UserId = model.UserId,
                         RoomId = model.RoomId,
-                        CheckIn = model.CheckIn,
-                        CheckOut = model.CheckOut,
+                        CheckIn = null,
+                        CheckOut = null,
 
                         // Map to DateOnly if your DB requires it, otherwise keep as DateTime
                         StartDay = DateOnly.FromDateTime(model.CheckIn),
@@ -123,8 +129,10 @@ namespace HotelSystem.Controllers
                     };
 
                     _context.Add(booking);
-                    await _context.SaveChangesAsync();
-                    return RedirectToAction(nameof(Index));
+await _context.SaveChangesAsync();
+
+// Redirect to the Details page of the NEW booking
+return RedirectToAction(nameof(Details), new { id = booking.BookingId });
                 }
             }
 
@@ -218,38 +226,52 @@ namespace HotelSystem.Controllers
             return RedirectToAction(nameof(Details), new { id = bookingId });
         }
 
-        // GET: Bookings/Edit/5 (Standard Scaffold)
+        // GET: Show Edit Form
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
             var booking = await _context.Bookings.FindAsync(id);
             if (booking == null) return NotFound();
-            ViewData["RoomId"] = new SelectList(_context.Rooms, "RoomId", "RoomId", booking.RoomId);
-            ViewData["UserId"] = new SelectList(_context.Users, "UserId", "UserId", booking.UserId);
-            ViewData["BookingStatusId"] = new SelectList(_context.BookingStatusTypes, "BookingStatusId", "StatusName", booking.BookingStatusId);
             return View(booking);
         }
 
-        // POST: Bookings/Edit/5
+        // POST: Save Changes
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("BookingId,RoomId,UserId,BookingStatusId,PaymentStatus,StartDay,EndDay,CheckIn,CheckOut")] Booking booking)
+        public async Task<IActionResult> Edit(int id, [Bind("BookingId,RoomId,StartDay,EndDay")] Booking booking)
         {
             if (id != booking.BookingId) return NotFound();
 
             if (ModelState.IsValid)
             {
+                // 1. Check for conflicts! (Is the room free on these new dates?)
+                bool isOccupied = await _context.Bookings.AnyAsync(b =>
+                    b.RoomId == booking.RoomId &&
+                    b.BookingId != booking.BookingId && // Ignore this specific booking
+                    b.StartDay < booking.EndDay &&
+                    booking.StartDay < b.EndDay); // Date Overlap Logic
+
+                if (isOccupied)
+                {
+                    ModelState.AddModelError("", "The room is unavailable for these new dates.");
+                    return View(booking);
+                }
+
                 try
                 {
-                    _context.Update(booking);
+                    // We only attach specific properties so we don't accidentally wipe status/user
+                    _context.Attach(booking);
+                    _context.Entry(booking).Property(x => x.StartDay).IsModified = true;
+                    _context.Entry(booking).Property(x => x.EndDay).IsModified = true;
+
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!BookingExists(booking.BookingId)) return NotFound();
+                    if (!_context.Bookings.Any(e => e.BookingId == booking.BookingId)) return NotFound();
                     else throw;
                 }
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Details), new { id = booking.BookingId });
             }
             return View(booking);
         }
@@ -286,5 +308,53 @@ namespace HotelSystem.Controllers
         {
             return _context.Bookings.Any(e => e.BookingId == id);
         }
+
+        // GET: Confirm Cancellation
+        public async Task<IActionResult> Cancel(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var booking = await _context.Bookings
+                .Include(b => b.Room)
+                .FirstOrDefaultAsync(m => m.BookingId == id);
+
+            if (booking == null) return NotFound();
+
+            // VALIDATION: Prevent cancellation if they have already checked in
+            if (booking.CheckIn != null)
+            {
+                TempData["Error"] = "You cannot cancel a booking after checking in.";
+                return RedirectToAction(nameof(Details), new { id = booking.BookingId });
+            }
+
+            return View(booking);
+        }
+
+        // POST: Execute Cancellation
+        [HttpPost, ActionName("Cancel")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelConfirmed(int id)
+        {
+            var booking = await _context.Bookings.FindAsync(id);
+
+            if (booking != null)
+            {
+                // Find the 'Cancelled' status ID from the database
+                var cancelStatus = await _context.BookingStatusTypes
+                    .FirstOrDefaultAsync(s => s.StatusName == "Cancelled");
+
+                if (cancelStatus != null)
+                {
+                    booking.BookingStatusId = cancelStatus.BookingStatusId; // Soft Delete
+                    _context.Update(booking);
+                    await _context.SaveChangesAsync();
+                }
+            }
+            return RedirectToAction(nameof(Index)); // Or redirect to Home
+        }
+
+
+
     }
+
 }

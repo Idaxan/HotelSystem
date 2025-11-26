@@ -19,6 +19,11 @@ namespace HotelSystem.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Index(DateTime? checkIn, DateTime? checkOut, int? hotelId)
         {
+            if (User.IsInRole("Admin"))
+            {
+                return RedirectToAction("Index", "Home"); // Send Admins to Dashboard
+            }
+
             var start = checkIn ?? DateTime.Today;
             var end = checkOut ?? DateTime.Today.AddDays(1);
 
@@ -26,7 +31,7 @@ namespace HotelSystem.Controllers
                 .Include(r => r.RoomType)
                 .Include(r => r.Floor).ThenInclude(f => f.Hotel)
                 .Include(r => r.Assets).ThenInclude(a => a.AssetType)
-                .Where(r => r.RoomStatus == "Available")
+                .Where(r => r.RoomStatus != "Maintenance" && r.RoomStatus != "Unavailable")
                 .Where(r => !r.Bookings.Any(b =>
                     b.BookingStatus.StatusName != "Cancelled" &&
                     (start < b.CheckOut && end > b.CheckIn)
@@ -87,11 +92,14 @@ namespace HotelSystem.Controllers
         [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ConfirmBooking(int roomId, DateTime checkIn, DateTime checkOut, string paymentMethod)
+        // Added 'paymentTiming' parameter
+        public async Task<IActionResult> ConfirmBooking(int roomId, DateTime checkIn, DateTime checkOut, string paymentMethod, string paymentTiming)
         {
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdString)) return RedirectToAction("Login", "Account");
             int userId = int.Parse(userIdString);
+
+            // ... (Room Availability Check remains the same) ...
 
             var room = await _context.Rooms.FindAsync(roomId);
             if (room == null) return NotFound();
@@ -100,31 +108,39 @@ namespace HotelSystem.Controllers
             if (nights < 1) nights = 1;
             decimal totalCost = (room.Price ?? 0) * nights;
 
+            // 1. Determine Payment Status
+            string payStatus = (paymentTiming == "Now") ? "Paid" : "Pending";
+
+            // 2. Create Booking
             var booking = new Booking
             {
                 UserId = userId,
                 RoomId = roomId,
-                CheckIn = checkIn,
-                CheckOut = checkOut,
+                CheckIn = null,
+                CheckOut = null,
                 StartDay = DateOnly.FromDateTime(checkIn),
                 EndDay = DateOnly.FromDateTime(checkOut),
-                BookingStatusId = 1,
-                PaymentStatus = "Paid",
+                BookingStatusId = 1, // Pending/Confirmed
+                PaymentStatus = payStatus, // <--- DYNAMIC NOW
                 RoomDiscount = 0
             };
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
-            var payment = new Payment
+            // 3. Create Payment Record ONLY if paying now
+            if (paymentTiming == "Now")
             {
-                BookingId = booking.BookingId,
-                Amount = totalCost,
-                Method = paymentMethod,
-                PaymentStatus = "Completed",
-                PaidAt = DateTime.Now
-            };
-            _context.Payments.Add(payment);
-            await _context.SaveChangesAsync();
+                var payment = new Payment
+                {
+                    BookingId = booking.BookingId,
+                    Amount = totalCost,
+                    Method = paymentMethod,
+                    PaymentStatus = "Completed",
+                    PaidAt = DateTime.Now
+                };
+                _context.Payments.Add(payment);
+                await _context.SaveChangesAsync();
+            }
 
             return RedirectToAction(nameof(MyBookings));
         }
@@ -147,6 +163,8 @@ namespace HotelSystem.Controllers
             return View(await bookings.ToListAsync());
         }
 
+
+
         // GET: Guest/Dining
         [AllowAnonymous]
         public async Task<IActionResult> Dining(string category)
@@ -161,6 +179,25 @@ namespace HotelSystem.Controllers
             ViewBag.CurrentCategory = category;
 
             return View(await query.ToListAsync());
+        }
+        // GET: Guest/BookingDetails/5
+        [Authorize]
+        public async Task<IActionResult> BookingDetails(int id)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+
+            var booking = await _context.Bookings
+                .Include(b => b.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Include(b => b.Room).ThenInclude(r => r.RoomType)
+                .Include(b => b.BookingStatus)
+                .Include(b => b.Payments)
+                // Security check: Ensure user owns this booking!
+                .Where(b => b.UserId == userId)
+                .FirstOrDefaultAsync(m => m.BookingId == id);
+
+            if (booking == null) return NotFound();
+
+            return View(booking);
         }
     }
 }

@@ -1,0 +1,29 @@
+﻿@model HotelSystem.Models.AddAmenityViewModel
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <h3>Request Extra Amenity</h3>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">Select an item to have delivered to your room.</p>
+
+            <form asp-action="AddAmenity" method="post">
+                <input type="hidden" asp-for="BookingId" />
+
+                <div class="mb-3">
+                    <label class="form-label">Available Items</label>
+                    <select asp-for="AmenityId" class="form-select" asp-items="Model.AvailableAmenities">
+                        <option value="">-- Choose an Item --</option>
+                    </select>
+                    <small class="text-muted">Only items currently in storage/available are listed.</small>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a asp-controller="Bookings" asp-action="Details" asp-route-id="@Model.BookingId" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Request Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

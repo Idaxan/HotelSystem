@@ -100,7 +100,7 @@ namespace HotelSystem.Controllers
         // POST: /Account/Login
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(LoginViewModel model)
+        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
             if (ModelState.IsValid)
             {
@@ -126,8 +126,8 @@ namespace HotelSystem.Controllers
                         new ClaimsPrincipal(claimsIdentity),
                         authProperties);
 
-                    if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
-                        return Redirect(model.ReturnUrl);
+                    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                        return Redirect(returnUrl);
 
                     return user.Role?.RoleName == "Admin"
                         ? RedirectToAction("Index", "Home")

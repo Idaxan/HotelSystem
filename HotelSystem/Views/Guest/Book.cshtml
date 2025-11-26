@@ -1,0 +1,92 @@
+﻿@model HotelSystem.Models.Room
+@{
+    Layout = "_GuestLayout"; ViewData["Title"] = "Secure Checkout";
+    int nights = ViewBag.Nights;
+    decimal total = (Model.Price ?? 0) * nights;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow p-4">
+                <h3 class="fw-bold mb-4" style="color: var(--brand-sage);">Confirm Reservation</h3>
+
+                <div class="bg-light p-3 rounded mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-bold">@Model.RoomType?.RoomType1</span>
+                        <span>$@((Model.Price ?? 0).ToString("0.00")) x @nights nights</span>
+                    </div>
+                    <div class="d-flex justify-content-between border-top pt-2">
+                        <span class="fw-bold fs-5">Total Due</span>
+                        <span class="fw-bold fs-5 text-success">$@total.ToString("0.00")</span>
+                    </div>
+                </div>
+
+                <form asp-action="ConfirmBooking" method="post">
+                    <input type="hidden" name="roomId" value="@Model.RoomId" />
+                    <input type="hidden" name="checkIn" value="@ViewBag.CheckIn" />
+                    <input type="hidden" name="checkOut" value="@ViewBag.CheckOut" />
+
+                    <h5 class="mb-3 small fw-bold text-uppercase text-muted">Payment Preference</h5>
+
+                    <div class="form-check card-radio mb-2 p-0">
+                        <input class="btn-check" type="radio" name="paymentTiming" id="payLater" value="Later" checked onchange="togglePaymentUI()">
+                        <label class="btn btn-outline-secondary w-100 text-start p-3 d-flex align-items-center" for="payLater">
+                            <i class="bi bi-building me-3 fs-4"></i>
+                            <div>
+                                <strong>Pay at Hotel</strong><br>
+                                <span class="small text-muted">Pay the full amount ($@total.ToString("0.00")) upon arrival.</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="form-check card-radio mb-4 p-0">
+                        <input class="btn-check" type="radio" name="paymentTiming" id="payNow" value="Now" onchange="togglePaymentUI()">
+                        <label class="btn btn-outline-secondary w-100 text-start p-3 d-flex align-items-center" for="payNow">
+                            <i class="bi bi-credit-card me-3 fs-4"></i>
+                            <div>
+                                <strong>Pay Now (Online)</strong><br>
+                                <span class="small text-muted">Secure checkout via Credit Card.</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="paymentDetails" class="mb-4" style="display:none;">
+                        <h6 class="small fw-bold text-muted mb-2">Select Method</h6>
+                        <select name="paymentMethod" class="form-select">
+                            <option value="Credit Card">Credit Card</option>
+                            <option value="PayPal">PayPal</option>
+                        </select>
+                        <div class="alert alert-info small mt-2">
+                            <i class="bi bi-info-circle me-1"></i> Payment is simulated.
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="btn btn-brand-primary w-100 py-3 fw-bold rounded-pill shadow-sm">
+                        Confirm Reservation
+                    </button>
+
+                    <div class="text-center mt-3">
+                        <a href="javascript:history.back()" class="text-muted small text-decoration-none">Cancel</a>
+                    </div>
+                </form>
+
+                <script>
+                    function togglePaymentUI() {
+                        const payNow = document.getElementById('payNow').checked;
+                        const detailsDiv = document.getElementById('paymentDetails');
+                        const btn = document.getElementById('submitBtn');
+
+                        if (payNow) {
+                            detailsDiv.style.display = 'block';
+                            btn.innerText = "Pay $@total.ToString("0.00") & Confirm";
+                        } else {
+                            detailsDiv.style.display = 'none';
+                            btn.innerText = "Confirm Reservation (Pay Later)";
+                        }
+                    }
+                </script>
+            </div>
+        </div>
+    </div>
+</div>

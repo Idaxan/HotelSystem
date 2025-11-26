@@ -1,0 +1,201 @@
+﻿@model HotelSystem.Models.Booking
+
+@{
+    Layout = "_GuestLayout";
+    ViewData["Title"] = "Booking Details";
+
+    // --- 1. SAFE DATE MATH (Fixes 'ToDateTime' error) ---
+    // We check HasValue. If yes, we grab .Value. If no, we use Today as fallback.
+    var startData = Model.StartDay.HasValue ? Model.StartDay.Value : DateOnly.FromDateTime(DateTime.Today);
+    var endData = Model.EndDay.HasValue ? Model.EndDay.Value : DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+
+    var start = startData.ToDateTime(TimeOnly.MinValue);
+    var end = endData.ToDateTime(TimeOnly.MinValue);
+
+    var nights = (end - start).Days;
+    if (nights < 1) nights = 1;
+
+    // --- 2. SAFE PRICE MATH ---
+    var roomPrice = Model.Room?.Price ?? 0;
+    var roomTotal = roomPrice * nights;
+
+    var serviceCost = Model.BookingServices?.Sum(s => s.CostAtBooking) ?? 0;
+    var amenityCost = Model.BookingAmenities?.Sum(a => (a.CostAtBooking * a.Quantity)) ?? 0;
+    var foodCost = 0m; // Placeholder
+
+    var totalCost = roomTotal + serviceCost + amenityCost + foodCost;
+    var totalPaid = Model.Payments?.Sum(p => p.Amount) ?? 0;
+    var balanceDue = totalCost - totalPaid;
+
+    // Status Badge Logic
+    var statusBadge = Model.BookingStatus?.StatusName switch
+    {
+        "Pending" => "bg-warning text-dark",
+        "CheckedIn" => "bg-success",
+        "Completed" => "bg-secondary",
+        "Cancelled" => "bg-danger",
+        _ => "bg-primary"
+    };
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <a asp-action="MyBookings" class="text-decoration-none text-muted small fw-bold text-uppercase">
+                        <i class="bi bi-arrow-left me-1"></i> Back to List
+                    </a>
+                </div>
+                <h4 class="fw-bold mb-0 text-muted">Booking #@Model.BookingId</h4>
+            </div>
+
+            <div class="card bg-light border-0 p-3 mb-4 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge @statusBadge rounded-pill fs-6 px-3">
+                            @(Model.BookingStatus?.StatusName ?? "Unknown")
+                        </span>
+                        <span class="text-muted small">
+                            Payment: @(balanceDue <= 0 ? "Fully Paid" : "Pending")
+                        </span>
+                    </div>
+
+                    @if (balanceDue > 0 && Model.BookingStatus?.StatusName != "Cancelled")
+                    {
+                        <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#paymentModal">
+                            <i class="bi bi-credit-card me-2"></i>Pay Balance ($@balanceDue.ToString("N2"))
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="card shadow border-0 overflow-hidden">
+                <div class="card-body p-5">
+
+                    <div class="row mb-5">
+                        <div class="col-6">
+                            <h5 class="fw-bold text-secondary">Guest Details</h5>
+                            <h3 class="fw-bold">@Model.User?.FirstName @Model.User?.LastName</h3>
+                            <p class="text-muted mb-0">@Model.User?.Email</p>
+                            <p class="text-muted">@Model.User?.Phone</p>
+                        </div>
+                        <div class="col-6 text-end">
+                            <h5 class="fw-bold text-secondary">Room Details</h5>
+                            <h3 class="fw-bold">@Model.Room?.FormattedRoomCode</h3>
+                            <p class="text-muted mb-0">@Model.Room?.Floor?.Hotel?.HotelName</p>
+                            <span class="badge bg-light text-dark border">@Model.Room?.RoomType?.RoomType1</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-light rounded p-4 mb-5 border d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-uppercase text-muted fw-bold">Arrival</small>
+                            <div class="fs-5 fw-bold">
+                                @(Model.StartDay.HasValue? Model.StartDay.Value.ToString("ddd, MMM dd") : "Pending")
+                            </div>
+                        </div>
+                        <div class="text-muted"><i class="bi bi-arrow-right fs-4"></i></div>
+                        <div class="text-end">
+                            <small class="text-uppercase text-muted fw-bold">Departure</small>
+                            <div class="fs-5 fw-bold">
+                                @(Model.EndDay.HasValue? Model.EndDay.Value.ToString("ddd, MMM dd") : "Pending")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-5">
+                        <h6 class="fw-bold text-uppercase text-muted mb-3">Services & Extras</h6>
+                        @if ((Model.BookingServices != null && Model.BookingServices.Any()) || (Model.BookingAmenities != null && Model.BookingAmenities.Any()))
+                        {
+                            <ul class="list-group list-group-flush border rounded">
+                                @foreach (var item in Model.BookingServices ?? new List<BookingService>())
+                                {
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span><i class="bi bi-stars text-info me-2"></i> @item.Service?.ServiceName</span>
+                                        <span>$@((item.CostAtBooking ?? 0).ToString("N2"))</span>
+                                    </li>
+                                }
+                                @foreach (var item in Model.BookingAmenities ?? new List<BookingAmenity>())
+                                {
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span><i class="bi bi-cup-hot text-success me-2"></i> @item.Amenity?.AmenityType?.AmenityTypeName x @item.Quantity</span>
+                                        <span>$@((Convert.ToDecimal(item.CostAtBooking * item.Quantity)).ToString("N2"))</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <div class="p-3 border rounded bg-light text-muted fst-italic text-center">
+                                No extra services booked yet.
+                            </div>
+                        }
+                    </div>
+
+                    <h6 class="fw-bold text-uppercase text-muted mb-3">Charges Breakdown</h6>
+                    <table class="table mb-5 align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Room Charge (@nights Nights)</td>
+                                <td class="text-end">$@roomTotal.ToString("N2")</td>
+                            </tr>
+                            @if (serviceCost > 0)
+                            {
+                                <tr><td>Services</td><td class="text-end">$@serviceCost.ToString("N2")</td></tr>
+                            }
+                            @if (amenityCost > 0)
+                            {
+                                <tr><td>Amenities</td><td class="text-end">$@amenityCost.ToString("N2")</td></tr>
+                            }
+                        </tbody>
+                        <tfoot class="border-top-2">
+                            <tr>
+                                <td class="text-end pt-3 text-uppercase small fw-bold">Grand Total</td>
+                                <td class="text-end pt-3"><h4 class="fw-bold text-dark">$@totalCost.ToString("N2")</h4></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="d-flex justify-content-end border-top pt-4">
+                        <div class="text-end" style="min-width: 250px;">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Total Paid:</span>
+                                <span class="text-success fw-bold">-$@totalPaid.ToString("N2")</span>
+                            </div>
+                            <hr />
+                            <div class="d-flex justify-content-between mt-2">
+                                <span class="fw-bold fs-5 @(balanceDue > 0 ? "text-danger" : "text-success")">Balance Due:</span>
+                                <span class="fw-bold fs-5 @(balanceDue > 0 ? "text-danger" : "text-success")">$@balanceDue.ToString("N2")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Make a Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <p>Secure payment integration coming soon.</p>
+                <p class="fw-bold fs-3 text-success">$@balanceDue.ToString("N2")</p>
+                <button class="btn btn-primary w-100 rounded-pill" data-bs-dismiss="modal">Simulate Pay</button>
+            </div>
+        </div>
+    </div>
+</div>
