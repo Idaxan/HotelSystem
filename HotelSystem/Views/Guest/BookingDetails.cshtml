@@ -19,12 +19,28 @@
     var roomPrice = Model.Room?.Price ?? 0;
     var roomTotal = roomPrice * nights;
 
-    var serviceCost = Model.BookingServices?.Sum(s => s.CostAtBooking) ?? 0;
-    var amenityCost = Model.BookingAmenities?.Sum(a => (a.CostAtBooking * a.Quantity)) ?? 0;
-    var foodCost = 0m; // Placeholder
+    // Explicit casting to (decimal) prevents math errors
+    var serviceCost = Model.BookingServices?.Sum(s => (decimal)(s.CostAtBooking ?? 0)) ?? 0;
+    var amenityCost = Model.BookingAmenities?.Sum(a => (decimal)(a.CostAtBooking ?? 0) * (int)(a.Quantity ?? 0)) ?? 0;
 
+    // --- FIX: CALCULATE FOOD COST ---
+    var foodCost = 0m;
+    if (Model.FoodOrders != null)
+    {
+        // Loop through every order and every item to sum the total
+        foreach (var order in Model.FoodOrders)
+        {
+            if (order.FoodOrderItems != null)
+            {
+                foodCost += order.FoodOrderItems.Sum(i => (decimal)(i.CurrentCost ?? 0) * (int)(i.Quantity ?? 0));
+            }
+        }
+    }
+
+    // --- FIX: ADD FOOD TO TOTAL ---
     var totalCost = roomTotal + serviceCost + amenityCost + foodCost;
-    var totalPaid = Model.Payments?.Sum(p => p.Amount) ?? 0;
+
+    var totalPaid = Model.Payments?.Sum(p => (decimal)(p.Amount ?? 0)) ?? 0;
     var balanceDue = totalCost - totalPaid;
 
     // Status Badge Logic
@@ -124,6 +140,22 @@
                                         <span>$@((Convert.ToDecimal(item.CostAtBooking * item.Quantity)).ToString("N2"))</span>
                                     </li>
                                 }
+                                @if (Model.FoodOrders != null)
+                                {
+                                    foreach (var order in Model.FoodOrders)
+                                    {
+                                        foreach (var item in order.FoodOrderItems)
+                                        {
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>
+                                                    <i class="bi bi-egg-fried text-warning me-2"></i>
+                                                    @item.Menu?.FoodName <small class="text-muted">x @(item.Quantity ?? 0)</small>
+                                                </span>
+                                                <span>$@(((item.CurrentCost ?? 0) * (item.Quantity ?? 0)).ToString("N2"))</span>
+                                            </li>
+                                        }
+                                    }
+                                }
                             </ul>
                         }
                         else
@@ -154,6 +186,13 @@
                             @if (amenityCost > 0)
                             {
                                 <tr><td>Amenities</td><td class="text-end">$@amenityCost.ToString("N2")</td></tr>
+                            }
+                            @if (foodCost > 0)
+                            {
+                                <tr>
+                                    <td>Food & Dining</td>
+                                    <td class="text-end">$@foodCost.ToString("N2")</td>
+                                </tr>
                             }
                         </tbody>
                         <tfoot class="border-top-2">
@@ -195,6 +234,27 @@
                 <p>Secure payment integration coming soon.</p>
                 <p class="fw-bold fs-3 text-success">$@balanceDue.ToString("N2")</p>
                 <button class="btn btn-primary w-100 rounded-pill" data-bs-dismiss="modal">Simulate Pay</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-5" />
+<div class="card shadow-sm mb-5">
+    <div class="card-header bg-dark text-white p-3">
+        <h5 class="mb-0"><i class="bi bi-stars text-warning me-2"></i>Guest Services Portal</h5>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <a asp-controller="GuestServices" asp-action="AddService" asp-route-bookingId="@Model.BookingId" class="btn btn-outline-primary w-100 py-3 fw-bold">
+                    <i class="bi bi-stars fs-4 d-block mb-2"></i> Request Service
+                </a>
+            </div>
+            <div class="col-md-6">
+                <a asp-controller="GuestServices" asp-action="OrderFood" asp-route-bookingId="@Model.BookingId" class="btn btn-outline-danger w-100 py-3 fw-bold">
+                    <i class="bi bi-cup-hot-fill fs-4 d-block mb-2"></i> Order Room Service
+                </a>
             </div>
         </div>
     </div>

@@ -7,9 +7,12 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using HotelSystem.Models;
 using HotelSystem.Models.ViewModels;
+using Microsoft.AspNetCore.Authorization; // <--- 1. Ensure this using exists
+
 
 namespace HotelSystem.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class BookingsController : Controller
     {
         private readonly HotelSystemContext _context;
@@ -48,16 +51,20 @@ namespace HotelSystem.Controllers
             if (id == null) return NotFound();
 
             var booking = await _context.Bookings
-                .Include(b => b.Room)
+                .Include(b => b.User)
+                .Include(b => b.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Include(b => b.Room).ThenInclude(r => r.RoomType)
                 .Include(b => b.BookingStatus)
-                .Include(b => b.BookingServices)
-                    .ThenInclude(bs => bs.Service) // Load Service names
-                .Include(b => b.BookingAmenities)
-                    .ThenInclude(ba => ba.Amenity)
-                    .ThenInclude(a => a.AmenityType) // Load Amenity names
-                .Include(b => b.FoodOrders)
-                    .ThenInclude(fo => fo.FoodOrderItems)
-                    .ThenInclude(foi => foi.Menu) // Load Food names
+
+                // --- THIS WAS MISSING ---
+                .Include(b => b.Payments)
+                // ------------------------
+
+                // Optional: Include Food Orders if you want to see them here too
+                .Include(b => b.FoodOrders).ThenInclude(fo => fo.FoodOrderItems).ThenInclude(fi => fi.Menu)
+                .Include(b => b.BookingServices).ThenInclude(bs => bs.Service)
+                .Include(b => b.BookingAmenities).ThenInclude(ba => ba.Amenity)
+
                 .FirstOrDefaultAsync(m => m.BookingId == id);
 
             if (booking == null) return NotFound();
@@ -96,6 +103,7 @@ namespace HotelSystem.Controllers
 
             return View(viewModel);
         }
+
 
 
         // POST: Bookings/Create
@@ -309,50 +317,51 @@ return RedirectToAction(nameof(Details), new { id = booking.BookingId });
             return _context.Bookings.Any(e => e.BookingId == id);
         }
 
-        // GET: Confirm Cancellation
+        // GET: Bookings/Cancel/5
         public async Task<IActionResult> Cancel(int? id)
         {
             if (id == null) return NotFound();
 
             var booking = await _context.Bookings
-                .Include(b => b.Room)
+                .Include(b => b.User)
+                .Include(b => b.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Include(b => b.BookingStatus)
                 .FirstOrDefaultAsync(m => m.BookingId == id);
 
             if (booking == null) return NotFound();
 
-            // VALIDATION: Prevent cancellation if they have already checked in
-            if (booking.CheckIn != null)
+            // --- VALIDATION LOGIC ---
+            // You cannot cancel if the guest has already Checked In or Completed their stay.
+            if (booking.BookingStatusId == 2 || booking.BookingStatusId == 3) // 2=CheckedIn, 3=Completed
             {
-                TempData["Error"] = "You cannot cancel a booking after checking in.";
-                return RedirectToAction(nameof(Details), new { id = booking.BookingId });
+                TempData["ErrorMessage"] = "Cannot cancel a booking that is currently Active or Completed.";
+                return RedirectToAction(nameof(Index));
             }
 
             return View(booking);
         }
 
-        // POST: Execute Cancellation
+
+
+        // POST: Bookings/Cancel/5
         [HttpPost, ActionName("Cancel")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CancelConfirmed(int id)
         {
             var booking = await _context.Bookings.FindAsync(id);
-
             if (booking != null)
             {
-                // Find the 'Cancelled' status ID from the database
-                var cancelStatus = await _context.BookingStatusTypes
-                    .FirstOrDefaultAsync(s => s.StatusName == "Cancelled");
+                // Change Status to "Cancelled" (ID 4)
+                booking.BookingStatusId = 4;
 
-                if (cancelStatus != null)
-                {
-                    booking.BookingStatusId = cancelStatus.BookingStatusId; // Soft Delete
-                    _context.Update(booking);
-                    await _context.SaveChangesAsync();
-                }
+                // Ensure payment status reflects the reality (Optional logic)
+                // if (booking.PaymentStatus == "Pending") booking.PaymentStatus = "Voided";
+
+                _context.Update(booking);
+                await _context.SaveChangesAsync();
             }
-            return RedirectToAction(nameof(Index)); // Or redirect to Home
+            return RedirectToAction(nameof(Index));
         }
-
 
 
     }

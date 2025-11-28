@@ -1,12 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using HotelSystem.Models; // <--- This line enables the controller to see the ViewModelsusing System;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using HotelSystem.Models; // <--- This line enables the controller to see the ViewModelsusing System;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace HotelSystem.Controllers
 {
+    [Authorize]
     public class GuestServicesController : Controller
     {
         private readonly HotelSystemContext _context;
@@ -39,29 +42,80 @@ namespace HotelSystem.Controllers
             return View(vm);
         }
 
+        //// POST: Save Service
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> ConfirmService(int bookingId, int serviceId, string notes)
+        //{
+        //    // 1. Security Check
+        //    if (!await IsBookingOwner(bookingId)) return RedirectToAction("AccessDenied", "Account");
+
+        //    // 2. DUPLICATE CHECK (Fixes the Crash)
+        //    bool exists = await _context.BookingServices
+        //        .AnyAsync(bs => bs.BookingId == bookingId && bs.ServiceId == serviceId);
+
+        //    if (exists)
+        //    {
+        //        TempData["ErrorMessage"] = "You have already added this service to your booking.";
+        //        return RedirectToAction("BookingDetails", "Guest", new { id = bookingId });
+        //    }
+
+        //    // 3. Proceed to Add
+        //    var service = await _context.Services.FindAsync(serviceId);
+        //    if (service == null) return NotFound();
+
+        //    var bookingService = new BookingService
+        //    {
+        //        BookingId = bookingId,
+        //        ServiceId = serviceId,
+        //        CostAtBooking = service.StandardCost,
+        //        Notes = notes
+        //    };
+
+        //    _context.BookingServices.Add(bookingService);
+        //    await _context.SaveChangesAsync();
+
+        //    TempData["SuccessMessage"] = "Service added successfully!";
+        //    return RedirectToAction("BookingDetails", "Guest", new { id = bookingId });
+        //}
+
+        // POST: Save Service
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddService(AddServiceViewModel vm)
+        public async Task<IActionResult> AddService(int bookingId, int serviceId, string notes)
         {
-            // Fetch the service to get the current price [cite: 119]
-            var service = await _context.Services.FindAsync(vm.ServiceId);
+            // 1. Security: Ensure user owns this booking
+            if (!await IsBookingOwner(bookingId)) return RedirectToAction("AccessDenied", "Account");
 
-            if (service != null)
+            // 2. DUPLICATE CHECK (The Fix)
+            // Ask the DB: "Does this Booking already have this Service?"
+            bool alreadyExists = await _context.BookingServices
+                .AnyAsync(bs => bs.BookingId == bookingId && bs.ServiceId == serviceId);
+
+            if (alreadyExists)
             {
-                var bookingService = new BookingService
-                {
-                    BookingId = vm.BookingId,
-                    ServiceId = vm.ServiceId,
-                    // Lock in the price at the moment of booking
-                    CostAtBooking = service.StandardCost ?? 0,
-                    Notes = "Added via Guest Portal"
-                };
-
-                _context.BookingServices.Add(bookingService);
-                await _context.SaveChangesAsync();
+                // Don't crash. Just tell the user and go back.
+                TempData["ErrorMessage"] = "You have already added this service to your booking.";
+                return RedirectToAction("BookingDetails", "Guest", new { id = bookingId });
             }
 
-            return RedirectToAction("Details", "Bookings", new { id = vm.BookingId });
+            // 3. If not duplicate, proceed to add
+            var service = await _context.Services.FindAsync(serviceId);
+            if (service == null) return NotFound();
+
+            var bookingService = new BookingService
+            {
+                BookingId = bookingId,
+                ServiceId = serviceId,
+                CostAtBooking = service.StandardCost, // Lock price
+                Notes = notes
+            };
+
+            _context.BookingServices.Add(bookingService);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Service added successfully!";
+            return RedirectToAction("BookingDetails", "Guest", new { id = bookingId });
         }
 
         // ==========================================
@@ -121,80 +175,76 @@ namespace HotelSystem.Controllers
         }
 
         // ==========================================
-        // FEATURE 3: ORDER FOOD (Complex Transaction)
+        // 2. ORDER FOOD (The part you need)
         // ==========================================
 
-        [HttpGet]
-        public async Task<IActionResult> OrderFood(int bookingId)
+        // GET: Show the Menu
+        public async Task<IActionResult> OrderFood(int bookingId, string category)
         {
-            var menuItems = await _context.FoodMenus
-                .Select(m => new FoodItemSelection
-                {
-                    MenuId = m.MenuId,
-                    FoodName = m.FoodName,
-                    Price = m.Price ?? 0,
-                    Quantity = 0 // Default quantity is 0
-                }).ToListAsync();
+            if (!await IsBookingOwner(bookingId)) return RedirectToAction("AccessDenied", "Account");
 
-            var vm = new OrderFoodViewModel
-            {
-                BookingId = bookingId,
-                MenuItems = menuItems
-            };
+            ViewBag.BookingId = bookingId;
+            ViewBag.CurrentCategory = category;
+            ViewBag.Categories = await _context.FoodMenus.Select(m => m.Category).Distinct().ToListAsync();
 
-            return View(vm);
+            var menu = _context.FoodMenus.AsQueryable();
+            if (!string.IsNullOrEmpty(category)) menu = menu.Where(m => m.Category == category);
+
+            return View(await menu.ToListAsync());
         }
 
+        // POST: Create the Order in the Database
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> OrderFood(OrderFoodViewModel vm)
+        public async Task<IActionResult> PlaceFoodOrder(int bookingId, int menuId, int quantity)
         {
-            // Filter: Only process items where the user entered a quantity > 0
-            var selectedItems = vm.MenuItems.Where(x => x.Quantity > 0).ToList();
+            // 1. Security Check
+            if (!await IsBookingOwner(bookingId)) return RedirectToAction("AccessDenied", "Account");
 
-            if (selectedItems.Any())
+            // 2. Get Menu Item Info
+            var menuItem = await _context.FoodMenus.FindAsync(menuId);
+            if (menuItem == null) return NotFound();
+            if (menuItem.Price == null)
             {
-                using var transaction = await _context.Database.BeginTransactionAsync();
-
-                try
-                {
-                    // Step 1: Create the "Receipt Header"
-                    var order = new FoodOrder
-                    {
-                        BookingId = vm.BookingId,
-                        CreatedAt = DateTime.Now,
-                        // Fetch the total cost at the time of booking
-                        CostAtBooking = selectedItems.Sum(x => x.Price * x.Quantity) // [cite: 97]
-                    };
-
-                    _context.FoodOrders.Add(order);
-                    await _context.SaveChangesAsync(); // Save now to generate the FoodOrderId
-
-                    // Step 2: Create the "Receipt Lines"
-                    foreach (var item in selectedItems)
-                    {
-                        var orderItem = new FoodOrderItem
-                        {
-                            FoodOrderId = order.FoodOrderId, // Generated in Step 1
-                            MenuId = item.MenuId,
-                            Quantity = item.Quantity,
-                            CurrentCost = item.Price // [cite: 102]
-                        };
-                        _context.FoodOrderItems.Add(orderItem);
-                    }
-
-                    await _context.SaveChangesAsync();
-                    await transaction.CommitAsync();
-                }
-                catch (Exception)
-                {
-                    await transaction.RollbackAsync();
-                    ModelState.AddModelError("", "Something went wrong processing your order.");
-                    return View(vm);
-                }
+                TempData["ErrorMessage"] = "Menu item price is not set.";
+                return RedirectToAction("BookingDetails", "Guest", new { id = bookingId });
             }
+            decimal totalLineCost = menuItem.Price.Value * quantity;
 
-            return RedirectToAction("Details", "Bookings", new { id = vm.BookingId });
+            // 3. CREATE THE "TICKET" (food_orders table)
+            var order = new FoodOrder
+            {
+                BookingId = bookingId,
+                CreatedAt = DateTime.Now,
+                CostAtBooking = totalLineCost // Total cost of this specific order event
+            };
+            _context.FoodOrders.Add(order);
+            await _context.SaveChangesAsync(); // <--- CRITICAL: Saves to DB so we get the FoodOrderId
+
+            // 4. CREATE THE "ITEM" (food_order_items table)
+            // Now we use the order.FoodOrderId we just generated
+            var orderItem = new FoodOrderItem
+            {
+                FoodOrderId = order.FoodOrderId, // Link to the ticket above
+                MenuId = menuId,
+                Quantity = quantity,
+                CurrentCost = menuItem.Price
+            };
+            _context.FoodOrderItems.Add(orderItem);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Order sent to kitchen!";
+            return RedirectToAction("BookingDetails", "Guest", new { id = bookingId });
+        }
+
+        // Helper: Ensures User can only modify their own bookings
+        private async Task<bool> IsBookingOwner(int bookingId)
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return false;
+
+            int userId = int.Parse(userIdString);
+            return await _context.Bookings.AnyAsync(b => b.BookingId == bookingId && b.UserId == userId);
         }
     }
 }

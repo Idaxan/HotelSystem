@@ -157,8 +157,13 @@ namespace HotelSystem.Controllers
                 .Include(b => b.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
                 .Include(b => b.Room).ThenInclude(r => r.RoomType)
                 .Include(b => b.BookingStatus)
+                // --- NEW INCLUDES START ---
+                .Include(b => b.BookingServices)
+                .Include(b => b.BookingAmenities)
+                .Include(b => b.FoodOrders).ThenInclude(fo => fo.FoodOrderItems)
+                // --- NEW INCLUDES END ---
                 .Where(b => b.UserId == userId)
-                .OrderByDescending(b => b.CheckIn);
+                .OrderByDescending(b => b.StartDay);
 
             return View(await bookings.ToListAsync());
         }
@@ -180,24 +185,90 @@ namespace HotelSystem.Controllers
 
             return View(await query.ToListAsync());
         }
+
         // GET: Guest/BookingDetails/5
         [Authorize]
         public async Task<IActionResult> BookingDetails(int id)
         {
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return RedirectToAction("Login", "Account");
+            int userId = int.Parse(userIdString);
 
             var booking = await _context.Bookings
+                // 1. Basic Info
                 .Include(b => b.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
                 .Include(b => b.Room).ThenInclude(r => r.RoomType)
                 .Include(b => b.BookingStatus)
                 .Include(b => b.Payments)
-                // Security check: Ensure user owns this booking!
+
+                // 2. Services (Spa, etc.)
+                .Include(b => b.BookingServices).ThenInclude(bs => bs.Service)
+                .Include(b => b.BookingAmenities).ThenInclude(ba => ba.Amenity).ThenInclude(a => a.AmenityType)
+
+                // 3. FOOD ORDERS (THIS IS MISSING!)
+                .Include(b => b.FoodOrders)
+                    .ThenInclude(fo => fo.FoodOrderItems)
+                        .ThenInclude(fi => fi.Menu)
+
                 .Where(b => b.UserId == userId)
                 .FirstOrDefaultAsync(m => m.BookingId == id);
 
             if (booking == null) return NotFound();
 
             return View(booking);
+        }
+
+        // GET: Guest/Cancel/5
+        [Authorize]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+
+            var booking = await _context.Bookings
+                .Include(b => b.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Include(b => b.BookingStatus)
+                .FirstOrDefaultAsync(m => m.BookingId == id);
+
+            if (booking == null) return NotFound();
+
+            // SECURITY: Ensure this booking belongs to the logged-in user
+            if (booking.UserId != userId)
+            {
+                return RedirectToAction("AccessDenied", "Account");
+            }
+
+            // LOGIC: Can only cancel 'Pending' bookings (not CheckedIn or Completed)
+            if (booking.BookingStatusId != 1)
+            {
+                TempData["ErrorMessage"] = "You cannot cancel a booking that is already active or completed.";
+                return RedirectToAction(nameof(MyBookings));
+            }
+
+            return View(booking);
+        }
+
+        // POST: Guest/Cancel/5
+        [HttpPost, ActionName("Cancel")]
+        [ValidateAntiForgeryToken]
+        [Authorize]
+        public async Task<IActionResult> CancelConfirmed(int id)
+        {
+            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
+            var booking = await _context.Bookings.FindAsync(id);
+
+            if (booking != null)
+            {
+                // SECURITY CHECK AGAIN
+                if (booking.UserId != userId) return RedirectToAction("AccessDenied", "Account");
+
+                // Update Status to Cancelled (4)
+                booking.BookingStatusId = 4;
+                _context.Update(booking);
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] = "Reservation cancelled successfully.";
+            }
+            return RedirectToAction(nameof(MyBookings));
         }
     }
 }

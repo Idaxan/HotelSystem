@@ -1,0 +1,63 @@
+﻿@model HotelSystem.Models.Booking
+
+@{
+    Layout = "_GuestLayout";
+    ViewData["Title"] = "Cancel Reservation";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 border-top border-5 border-danger">
+                <div class="card-body p-5 text-center">
+
+                    <div class="mb-4 text-danger">
+                        <i class="bi bi-x-circle fs-1" style="font-size: 3rem;"></i>
+                    </div>
+
+                    <h3 class="fw-bold mb-3">Cancel Reservation?</h3>
+                    <p class="text-muted mb-4">
+                        Are you sure you want to cancel your stay at<br>
+                        <strong class="text-dark">@Model.Room?.Floor?.Hotel?.HotelName</strong>?
+                    </p>
+
+                    <div class="alert alert-light border text-start d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <small class="text-uppercase text-muted fw-bold">Dates</small>
+                            <div class="bg-light rounded p-3 mb-4 text-start">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <small class="text-uppercase text-muted fw-bold">Dates</small>
+                                    <span class="fw-bold">
+                                        @(Model.StartDay.HasValue? Model.StartDay.Value.ToString("MMM dd") : "N/A")
+                                        -
+                                        @(Model.EndDay.HasValue? Model.EndDay.Value.ToString("MMM dd") : "N/A")
+                                    </span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-uppercase text-muted fw-bold">Status</small>
+                                    <span class="badge bg-warning text-dark">@Model.BookingStatus?.StatusName</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-uppercase text-muted fw-bold">Refund Policy</small>
+                            <div class="text-success small">Free Cancellation</div>
+                        </div>
+                    </div>
+
+                    <form asp-action="Cancel">
+                        <input type="hidden" asp-for="BookingId" />
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger btn-lg fw-bold shadow-sm">
+                                Yes, Cancel Booking
+                            </button>
+                            <a asp-action="MyBookings" class="btn btn-light text-muted">Keep Reservation</a>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

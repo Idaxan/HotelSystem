@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using HotelSystem.Models;
+﻿using HotelSystem.Models;
 using Microsoft.AspNetCore.Hosting; // For file saving
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization; // <--- 1. Ensure this using exists
 
 namespace HotelSystem.Controllers
 {
+    [Authorize(Roles = "Admin")] // <--- THIS LOCKS THE ENTIRE CONTROLLER
+
     public class FoodMenusController : Controller
     {
         private readonly HotelSystemContext _context;
