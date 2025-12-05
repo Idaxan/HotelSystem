@@ -1,19 +1,36 @@
 /* 1. GLOBAL VARIABLES & THEME CONFIGURATION */
 :root {
-    /* --- NEW: Font Definitions --- */
+    /* --- FONTS --- */
     --font-heading: 'Playfair Display', serif;
     --font-body: 'Montserrat', sans-serif;
-    /* --- EXISTING: Brand Palette (Kept exactly as is) --- */
-    --brand-mustard: #F3C568;
-    --brand-cream: #F7F2EA;
-    --brand-pink: #F0CDC6;
-    --brand-sage: #7BA099;
-    --brand-salmon: #F08B8B;
-    /* Bootstrap Overrides */
-    --bs-primary: var(--brand-sage);
-    --bs-warning: var(--brand-mustard);
-    --bs-danger: var(--brand-salmon);
-    --bs-body-bg: var(--brand-cream);
+    /* --- BRAND PALETTE (Coastal Luxury) --- */
+    --brand-white: #FFFFFF;
+    --brand-cream: #D6CFC2; /* Accent/Secondary */
+    --brand-baby-blue: #C8D6E2; /* Borders/Highlights */
+    --brand-dark-blue: #546683; /* Primary Action/Links */
+    --brand-off-black: #262626; /* Navigation/Strong Text */
+    /* --- BOOTSTRAP OVERRIDES --- */
+    /* 1. Typography */
+    --bs-body-font-family: var(--font-body);
+    --bs-body-color: var(--brand-off-black);
+    /* 2. Backgrounds */
+    /* A very light tint of the cream (#F7F5F2) for the page background */
+    --bs-body-bg: #F7F5F2;
+    /* 3. Primary Actions */
+    --bs-primary: var(--brand-dark-blue);
+    --bs-primary-rgb: 84, 102, 131;
+    --bs-link-color: var(--brand-dark-blue);
+    /* 4. Secondary Actions */
+    --bs-secondary: var(--brand-cream);
+    --bs-secondary-rgb: 214, 207, 194;
+    /* 5. Accents */
+    --bs-info: var(--brand-baby-blue);
+    --bs-warning: #C0A062; /* Gold/Sand color for warnings/stars instead of mustard */
+    --bs-danger: #A93226; /* Deep red for errors - more professional than salmon */
+    /* 6. Dashboard Components */
+    --bs-card-bg: var(--brand-white);
+    --bs-card-border-color: var(--brand-baby-blue);
+    --bs-border-color: #E0E0E0;
 }
 
 /* 2. BASE ELEMENT STYLES */
@@ -34,18 +51,18 @@ body {
     flex-direction: column;
     min-height: 100vh;
     background-color: var(--bs-body-bg);
-    color: #333;
-    /* UPDATED: Switched from Segoe UI to Montserrat */
+    color: var(--bs-body-color);
     font-family: var(--font-body);
 }
 
-/* --- NEW SECTION: HEADINGS --- */
-/* Apply Playfair Display to all titles and the Navbar Logo */
+/* --- HEADINGS --- */
 h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6,
 .display-1, .display-2, .display-3, .display-4, .display-5, .display-6,
 .navbar-brand {
     font-family: var(--font-heading);
+    color: var(--brand-off-black);
+    letter-spacing: 0.5px; /* Adds a premium feel */
 }
 
 .container {
@@ -54,10 +71,10 @@ h1, h2, h3, h4, h5, h6,
 
 /* 3. BOOTSTRAP OVERRIDES & FORM STYLES */
 
-/* Updated focus ring to use Brand Mustard instead of default Blue */
+/* Focus Rings: Changed from Mustard to Baby Blue/Dark Blue for elegance */
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--brand-mustard);
-    border-color: var(--brand-mustard);
+    box-shadow: 0 0 0 0.1rem var(--brand-white), 0 0 0 0.25rem var(--brand-baby-blue);
+    border-color: var(--brand-dark-blue);
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
@@ -71,43 +88,49 @@ h1, h2, h3, h4, h5, h6,
 
 /* 4. COMPONENT: NAVBAR */
 .navbar-custom {
-    background-color: var(--brand-sage);
+    /* Changed from Sage to Off-Black to ground the top of the screen */
+    background-color: var(--brand-off-black);
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
     .navbar-custom .navbar-brand,
     .navbar-custom .nav-link {
-        color: white !important;
+        color: var(--brand-white) !important;
+        font-weight: 300; /* Lighter font weight looks more elegant */
     }
 
 /* 5. COMPONENT: BUTTONS */
 .btn-brand-primary {
-    background-color: var(--brand-mustard);
+    background-color: var(--brand-dark-blue);
     color: #fff;
-    border: none;
+    border: 1px solid var(--brand-dark-blue);
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 1px;
 }
 
     .btn-brand-primary:hover {
-        background-color: #d4aa52; /* Slightly darker mustard */
+        background-color: #404e63; /* Slightly darker version of the dark blue */
+        border-color: #404e63;
         color: #fff;
     }
 
 /* 6. COMPONENT: HOTEL CARDS */
-/* Used in Hotels/Index */
 .hotel-card {
-    transition: transform 0.2s;
-    border: none;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    background-color: #fff; /* Ensure cards stay white against the cream background */
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid var(--brand-baby-blue); /* Subtle border */
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    background-color: var(--brand-white);
 }
 
     .hotel-card:hover {
         transform: translateY(-5px);
-        box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        box-shadow: 0 12px 20px rgba(84, 102, 131, 0.15); /* Shadow tinted with brand blue */
+        border-color: var(--brand-dark-blue);
     }
 
 .hotel-icon {
-    /* Fixed: Changed from hardcoded blue to your Brand Sage */
     color: var(--bs-primary);
     margin-right: 5px;
 }
@@ -116,8 +139,7 @@ h1, h2, h3, h4, h5, h6,
 .hover-shadow:hover {
     transform: translateY(-3px);
     box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
-    /* Note: Make sure --brand-primary is defined in your :root variables */
-    border-color: var(--brand-primary, #0d6efd) !important;
+    border-color: var(--bs-primary) !important;
 }
 
 .transition-all {
