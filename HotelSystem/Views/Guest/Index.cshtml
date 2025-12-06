@@ -7,6 +7,9 @@
     // Handle null dates safely
     var checkIn = ViewBag.CheckIn as DateTime? ?? DateTime.Today;
     var checkOut = ViewBag.CheckOut as DateTime? ?? DateTime.Today.AddDays(1);
+
+    var checkInToString = checkIn.ToString("yyyy-MM-dd");
+
 }
 
 <div class="bg-white shadow-sm pb-5 pt-5 mb-5">
@@ -33,11 +36,11 @@
                 </div>
                 <div class="col-md-3">
                     <label class="small fw-bold text-muted ms-3">Check In</label>
-                    <input type="date" name="checkIn" value="@checkIn.ToString("yyyy-MM-dd")" class="form-control border-0 bg-light rounded-pill px-4 py-2" />
+                    <input type="date" min="@DateTime.Now.ToString("yyyy-MM-dd")" max="@checkOut.ToString("yyyy-MM-dd")" name="checkIn" value="@checkInToString" class="form-control border-0 bg-light rounded-pill px-4 py-2" />
                 </div>
                 <div class="col-md-3">
                     <label class="small fw-bold text-muted ms-3">Check Out</label>
-                    <input type="date" name="checkOut" value="@checkOut.ToString("yyyy-MM-dd")" class="form-control border-0 bg-light rounded-pill px-4 py-2" />
+                    <input type="date" min="@checkInToString" name="checkOut" value="@checkOut.ToString("yyyy-MM-dd")" class="form-control border-0 bg-light rounded-pill px-4 py-2" />
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-brand-primary w-100 rounded-pill py-2 fw-bold shadow-sm">
