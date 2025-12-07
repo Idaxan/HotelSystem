@@ -161,15 +161,46 @@ namespace HotelSystem.Controllers
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
+
             var amenity = await _context.Amenities.FindAsync(id);
             if (amenity == null) return NotFound();
 
-            ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName", amenity.AmenityTypeId);
+            // --- LOGIC TO FIND CURRENT HOTEL ---
+            int? currentHotelId = null;
+            IQueryable<Room> roomQuery = _context.Rooms.Include(r => r.Floor).ThenInclude(f => f.Hotel);
 
-            // Re-use smart room list logic
-            var rooms = _context.Rooms.Include(r => r.Floor).ThenInclude(f => f.Hotel)
-                .Select(r => new { r.RoomId, Text = r.FormattedRoomCode }).ToList();
-            ViewData["RoomId"] = new SelectList(rooms, "RoomId", "Text", amenity.RoomId);
+            // If assigned to a room, find which hotel that room belongs to
+            if (amenity.RoomId != null)
+            {
+                var currentRoom = await _context.Rooms
+                    .Include(r => r.Floor)
+                    .FirstOrDefaultAsync(r => r.RoomId == amenity.RoomId);
+
+                if (currentRoom != null)
+                {
+                    currentHotelId = currentRoom.Floor.HotelId;
+                    // Filter list to show ONLY rooms from this hotel initially
+                    roomQuery = roomQuery.Where(r => r.Floor.HotelId == currentHotelId);
+                }
+            }
+            else
+            {
+                // If in Storage, don't load any rooms initially (or load all, but empty is cleaner)
+                roomQuery = roomQuery.Where(r => r.RoomId == -1); // Empty list
+            }
+
+            // 1. Hotel Dropdown (Pre-select current hotel)
+            ViewData["HotelList"] = new SelectList(_context.Hotels, "HotelId", "HotelName", currentHotelId);
+
+            // 2. Room Dropdown (Pre-filled with rooms from current hotel)
+            var roomList = await roomQuery
+                .Select(r => new { r.RoomId, Text = $"{r.FormattedRoomCode} ({r.RoomType.RoomType1})" })
+                .ToListAsync();
+
+            ViewData["RoomId"] = new SelectList(roomList, "RoomId", "Text", amenity.RoomId);
+
+            // 3. Type Dropdown
+            ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName", amenity.AmenityTypeId);
 
             return View(amenity);
         }
