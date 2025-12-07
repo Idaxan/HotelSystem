@@ -1,0 +1,47 @@
+﻿@model HotelSystem.Models.Amenity
+
+@{
+    ViewData["Title"] = "Amenity Details";
+    var statusBadge = Model.Status == "Available" ? "bg-success" : "bg-secondary";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white p-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="text-uppercase text-muted small fw-bold mb-1">Amenity Details</h5>
+                        <h1 class="display-6 fw-bold text-dark">@Model.AmenityType?.AmenityTypeName</h1>
+                    </div>
+                    <span class="badge @statusBadge rounded-pill fs-6 px-3 py-2">@Model.Status</span>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-muted small text-uppercase fw-bold">Location</h6>
+                            <p class="fs-5 mb-0">
+                                @(Model.Room != null ? Model.Room.FormattedRoomCode : "Storage")
+                            </p>
+                        </div>
+                        <div class="col-md-3">
+                            <h6 class="text-muted small text-uppercase fw-bold">Rental Price</h6>
+                            <p class="fs-5 fw-bold text-success mb-0">$@Model.CurrentPrice?.ToString("0.00")</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-light p-3 rounded mb-4">
+                        <h6 class="fw-bold small text-muted">Notes</h6>
+                        <p class="mb-0">@(Model.Notes ?? "No notes provided.")</p>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a asp-action="Edit" asp-route-id="@Model.AmenityId" class="btn btn-primary px-4">Edit</a>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Back to List</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

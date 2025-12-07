@@ -1,0 +1,195 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using HotelSystem.Models;
+
+namespace HotelSystem.Controllers
+{
+    [Authorize(Roles = "Admin")] // Locked to Admins
+    public class AmenitiesController : Controller
+    {
+        private readonly HotelSystemContext _context;
+
+        public AmenitiesController(HotelSystemContext context)
+        {
+            _context = context;
+        }
+
+        // GET: Amenities
+        public async Task<IActionResult> Index(int? typeId, string location)
+        {
+            var query = _context.Amenities
+                .Include(a => a.AmenityType)
+                .Include(a => a.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
+        .AsQueryable();
+
+            // 1. Filter by Type
+            if (typeId.HasValue)
+            {
+                query = query.Where(a => a.AmenityTypeId == typeId);
+            }
+
+            // 2. Filter by Location (Storage vs In-Room)
+            if (!string.IsNullOrEmpty(location))
+            {
+                if (location == "Storage") query = query.Where(a => a.RoomId == null);
+                else if (location == "InRoom") query = query.Where(a => a.RoomId != null);
+            }
+
+            // Prepare Dropdowns
+            ViewData["TypeFilter"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName", typeId);
+            ViewBag.CurrentLocation = location;
+
+            return View(await query.ToListAsync());
+        }
+
+        // GET: Amenities/Details/5
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var amenity = await _context.Amenities
+                .Include(a => a.AmenityType)
+                .Include(a => a.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
+                .FirstOrDefaultAsync(m => m.AmenityId == id);
+
+            if (amenity == null) return NotFound();
+
+            return View(amenity);
+        }
+
+        // GET: Amenities/Create
+        public IActionResult Create()
+        {
+            ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName");
+
+            // Smart Room List (SUN-101)
+            var rooms = _context.Rooms
+                .Include(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Select(r => new {
+                    r.RoomId,
+                    Text = $"{r.FormattedRoomCode} ({r.RoomType.RoomType1})"
+                }).ToList();
+
+            ViewData["RoomId"] = new SelectList(rooms, "RoomId", "Text");
+            return View();
+        }
+
+        // POST: Amenities/Create
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create([Bind("AmenityId,AmenityTypeId,RoomId,Notes,CurrentPrice,StandardCost,Status")] Amenity amenity)
+        {
+            // 1. If Room is selected, find the Hotel it belongs to
+            if (amenity.RoomId != null)
+            {
+                var room = await _context.Rooms
+                    .Include(r => r.Floor)
+                    .FirstOrDefaultAsync(r => r.RoomId == amenity.RoomId);
+
+                if (room != null)
+                {
+                    amenity.HotelId = room.Floor.HotelId; // <--- FIX: Set the required HotelId
+                }
+            }
+            else
+            {
+                // If "Storage" (null RoomId) is selected, we have a problem.
+                // Where is this item physically stored?
+                // Option A: Assign it to the first hotel by default (if you only have one main hotel)
+                // Option B: Add a 'HotelId' dropdown to the form if Room is null.
+
+                // For now, let's grab the first hotel ID just to pass validation (Quick Fix)
+                var firstHotel = await _context.Hotels.FirstOrDefaultAsync();
+                amenity.HotelId = firstHotel?.HotelId ?? 1;
+            }
+
+            // 2. Clear Model State error for "HotelId" since we just set it manually
+            ModelState.Remove("HotelId");
+            ModelState.Remove("Hotel"); // Also remove navigation property validation
+
+            if (ModelState.IsValid)
+            {
+                _context.Add(amenity);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+
+            // ... (rest of your reload logic)
+
+            // --- DEBUGGING: If we get here, something failed ---
+            // This will show the error summary at the top of the form
+            var errors = ModelState.Values.SelectMany(v => v.Errors);
+            foreach (var error in errors)
+            {
+                // You can breakpoint here or just rely on the validation summary in the view
+            }
+
+            // Reload dropdowns so the form doesn't look broken
+            ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName", amenity.AmenityTypeId);
+
+            // Re-load the Smart Room List
+            var rooms = _context.Rooms
+                .Include(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Select(r => new { r.RoomId, Text = r.FormattedRoomCode }).ToList();
+
+            ViewData["RoomId"] = new SelectList(rooms, "RoomId", "Text", amenity.RoomId);
+
+            return View(amenity);
+        }
+
+        // GET: Amenities/Edit/5
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null) return NotFound();
+            var amenity = await _context.Amenities.FindAsync(id);
+            if (amenity == null) return NotFound();
+
+            ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName", amenity.AmenityTypeId);
+
+            // Re-use smart room list logic
+            var rooms = _context.Rooms.Include(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Select(r => new { r.RoomId, Text = r.FormattedRoomCode }).ToList();
+            ViewData["RoomId"] = new SelectList(rooms, "RoomId", "Text", amenity.RoomId);
+
+            return View(amenity);
+        }
+
+        // POST: Amenities/Edit/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("AmenityId,AmenityTypeId,RoomId,Notes,CurrentPrice,StandardCost,Status")] Amenity amenity)
+        {
+            if (id != amenity.AmenityId) return NotFound();
+
+            if (ModelState.IsValid)
+            {
+                _context.Update(amenity);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+            ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName", amenity.AmenityTypeId);
+            return View(amenity);
+        }
+
+        // GET: Amenities/Delete/5
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+            var amenity = await _context.Amenities.Include(a => a.AmenityType).FirstOrDefaultAsync(m => m.AmenityId == id);
+            if (amenity == null) return NotFound();
+            return View(amenity);
+        }
+
+        // POST: Amenities/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var amenity = await _context.Amenities.FindAsync(id);
+            if (amenity != null) { _context.Amenities.Remove(amenity); await _context.SaveChangesAsync(); }
+            return RedirectToAction(nameof(Index));
+        }
+    }
+}

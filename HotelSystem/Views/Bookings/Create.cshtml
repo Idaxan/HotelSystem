@@ -4,10 +4,13 @@
     ViewData["Title"] = "New Booking";
 }
 
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+
 <div class="container py-5">
-    <div class="row">
+    <div class="row justify-content-center">
         <div class="col-lg-8">
-            <div class="card shadow-sm border-0 mb-4">
+            <div class="card shadow-sm border-0">
                 <div class="card-header bg-white border-bottom-0 pt-4">
                     <h4 class="mb-0 fw-bold" style="color: var(--brand-sage);">Create New Reservation</h4>
                 </div>
@@ -16,17 +19,23 @@
                         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                         <div class="mb-4">
-                            <label asp-for="UserId" class="form-label fw-bold small text-uppercase text-muted">Guest</label>
-                            <select asp-for="UserId" class="form-select form-select-lg" asp-items="Model.GuestList">
-                                <option disabled selected>-- Select a Guest --</option>
+                            <label asp-for="UserId" class="form-label fw-bold small text-muted">Select Guest</label>
+
+                            <select asp-for="UserId" id="guestSelect" class="form-select" asp-items="Model.GuestList">
+                                <option disabled selected>-- Search by Name or Email --</option>
                             </select>
+
                             <span asp-validation-for="UserId" class="text-danger"></span>
-                            <div class="form-text"><a asp-controller="Users" asp-action="Create" class="text-decoration-none">Create new user</a> if they aren't listed.</div>
+                            <div class="mt-2 text-end">
+                                <a asp-controller="Users" asp-action="Create" class="small text-decoration-none fw-bold">
+                                    <i class="bi bi-person-plus"></i> Register New Guest
+                                </a>
+                            </div>
                         </div>
 
                         <div class="mb-4">
-                            <label asp-for="RoomId" class="form-label fw-bold small text-uppercase text-muted">Room</label>
-                            <select asp-for="RoomId" class="form-select form-select-lg" asp-items="Model.RoomList">
+                            <label asp-for="RoomId" class="form-label fw-bold small text-muted">Select Room</label>
+                            <select asp-for="RoomId" id="roomSelect" class="form-select" asp-items="Model.RoomList">
                                 <option disabled selected>-- Select a Room --</option>
                             </select>
                             <span asp-validation-for="RoomId" class="text-danger"></span>
@@ -34,12 +43,12 @@
 
                         <div class="row mb-4">
                             <div class="col-md-6">
-                                <label asp-for="CheckIn" class="form-label fw-bold small text-uppercase text-muted">Check-In</label>
+                                <label asp-for="CheckIn" class="form-label fw-bold small text-muted">Arrival</label>
                                 <input asp-for="CheckIn" class="form-control" type="date" />
                                 <span asp-validation-for="CheckIn" class="text-danger"></span>
                             </div>
                             <div class="col-md-6">
-                                <label asp-for="CheckOut" class="form-label fw-bold small text-uppercase text-muted">Check-Out</label>
+                                <label asp-for="CheckOut" class="form-label fw-bold small text-muted">Departure</label>
                                 <input asp-for="CheckOut" class="form-control" type="date" />
                                 <span asp-validation-for="CheckOut" class="text-danger"></span>
                             </div>
@@ -53,24 +62,6 @@
                 </div>
             </div>
         </div>
-
-        <div class="col-lg-4">
-            <div class="card bg-light border-0 p-4">
-                <h6 class="fw-bold" style="color: var(--brand-sage);">Booking Policies</h6>
-                <ul class="small text-muted ps-3 mb-4">
-                    <li>Check-in time starts at 3:00 PM.</li>
-                    <li>Payment is pending until confirmed by reception.</li>
-                    <li>Cancellation is allowed up to 24h before check-in.</li>
-                </ul>
-
-                <div class="alert alert-warning border-0 d-flex align-items-center" role="alert">
-                    <i class="bi bi-exclamation-circle-fill fs-4 me-3"></i>
-                    <div class="small">
-                        Ensure the room status is <strong>Available</strong> before booking.
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -78,4 +69,25 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Apply Select2 to Guest Dropdown
+            $('#guestSelect').select2({
+                theme: 'bootstrap-5',
+                placeholder: 'Type name or email to search...',
+                allowClear: true
+            });
+
+            // Apply Select2 to Room Dropdown (Optional, looks nice)
+            $('#roomSelect').select2({
+                theme: 'bootstrap-5',
+                placeholder: 'Search room number...',
+                allowClear: true
+            });
+        });
+    </script>
 }
