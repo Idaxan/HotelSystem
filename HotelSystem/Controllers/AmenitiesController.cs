@@ -16,6 +16,22 @@ namespace HotelSystem.Controllers
             _context = context;
         }
 
+        // GET: Amenities/GetRoomsByHotel
+        [HttpGet]
+        public JsonResult GetRoomsByHotel(int hotelId)
+        {
+            var rooms = _context.Rooms
+                .Where(r => r.Floor.HotelId == hotelId)
+                .Select(r => new {
+                    id = r.RoomId,
+                    text = $"{r.FormattedRoomCode} ({r.RoomType.RoomType1})"
+                })
+                .OrderBy(r => r.text)
+                .ToList();
+
+            return Json(rooms);
+        }
+
         // GET: Amenities
         public async Task<IActionResult> Index(int? typeId, string location)
         {
@@ -63,6 +79,8 @@ namespace HotelSystem.Controllers
         public IActionResult Create()
         {
             ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName");
+            // Send Hotel List for the Filter Dropdown
+            ViewData["HotelList"] = new SelectList(_context.Hotels, "HotelId", "HotelName");
 
             // Smart Room List (SUN-101)
             var rooms = _context.Rooms

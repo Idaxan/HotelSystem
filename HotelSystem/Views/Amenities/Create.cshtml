@@ -21,10 +21,17 @@
                         </div>
 
                         <div class="form-floating mb-3">
-                            <select asp-for="RoomId" class="form-select" asp-items="ViewBag.RoomId">
+                            <select id="HotelFilter" class="form-select" asp-items="ViewBag.HotelList">
+                                <option value="">-- Select Hotel --</option>
+                            </select>
+                            <label for="HotelFilter">Filter Rooms by Hotel</label>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <select asp-for="RoomId" id="RoomSelect" class="form-select">
                                 <option value="">-- Storage (Unassigned) --</option>
                             </select>
-                            <label asp-for="RoomId">Location</label>
+                            <label asp-for="RoomId">Location (Room)</label>
                         </div>
 
                         <div class="form-floating mb-3">
@@ -66,3 +73,35 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function () {
+            // When Hotel changes...
+            $("#HotelFilter").change(function () {
+                var hotelId = $(this).val();
+                var roomSelect = $("#RoomSelect");
+
+                // Clear current rooms
+                roomSelect.empty();
+                roomSelect.append('<option value="">-- Storage (Unassigned) --</option>');
+
+                if (hotelId) {
+                    // Call the API
+                    $.getJSON('/Amenities/GetRoomsByHotel', { hotelId: hotelId }, function (data) {
+                        $.each(data, function (index, item) {
+                            roomSelect.append($('<option>', {
+                                value: item.id,
+                                text: item.text
+                            }));
+                        });
+                    });
+                }
+            });
+        });
+    </script>
+}
