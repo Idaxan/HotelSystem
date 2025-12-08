@@ -66,8 +66,10 @@ namespace HotelSystem.Controllers
             if (id == null) return NotFound();
 
             var amenity = await _context.Amenities
-                .Include(a => a.AmenityType)
-                .Include(a => a.Room).ThenInclude(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Include(a => a.AmenityType)         // Get the Name (e.g. Extra Bed)
+                .Include(a => a.Hotel)               // Get the Hotel (Storage location)
+                .Include(a => a.Room)                // Get the Room (if assigned)
+                    .ThenInclude(r => r.Floor)       // (Optional: for context)
                 .FirstOrDefaultAsync(m => m.AmenityId == id);
 
             if (amenity == null) return NotFound();
@@ -205,20 +207,69 @@ namespace HotelSystem.Controllers
             return View(amenity);
         }
 
-        // POST: Amenities/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("AmenityId,AmenityTypeId,RoomId,Notes,CurrentPrice,StandardCost,Status")] Amenity amenity)
+        public async Task<IActionResult> Edit(int id, Amenity amenity)
         {
             if (id != amenity.AmenityId) return NotFound();
 
+            // 1. Set HotelId based on RoomId
+            if (amenity.RoomId != null)
+            {
+                var room = await _context.Rooms
+                    .Include(r => r.Floor)
+                    .FirstOrDefaultAsync(r => r.RoomId == amenity.RoomId);
+
+                if (room != null)
+                {
+                    amenity.HotelId = room.Floor.HotelId;
+                }
+            }
+            else
+            {
+                // If RoomId is null, assign a default or selected HotelId
+                var firstHotel = await _context.Hotels.FirstOrDefaultAsync();
+                amenity.HotelId = firstHotel?.HotelId ?? 1;
+            }
+
+            // 2. Clear Model State error for "HotelId" since we just set it manually
+            ModelState.Remove("HotelId");
+            ModelState.Remove("Hotel");
+
+            // 3. Save
             if (ModelState.IsValid)
             {
-                _context.Update(amenity);
-                await _context.SaveChangesAsync();
+                try
+                {
+                    _context.Update(amenity);
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!_context.Amenities.Any(e => e.AmenityId == amenity.AmenityId)) return NotFound();
+                    else throw;
+                }
                 return RedirectToAction(nameof(Index));
             }
+
+            // 4. Reload Dropdowns if it failed
             ViewData["AmenityTypeId"] = new SelectList(_context.AmenityTypes, "AmenityTypeId", "AmenityTypeName", amenity.AmenityTypeId);
+
+            // Reload Room List with Names
+            var rooms = _context.Rooms.Include(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Select(r => new { r.RoomId, Text = $"{r.FormattedRoomCode}" }).ToList();
+
+            ViewData["RoomId"] = new SelectList(rooms, "RoomId", "Text", amenity.RoomId);
+
+            // Reload Hotel List (for the filter script)
+            int? currentHotelId = null;
+            if (amenity.RoomId != null)
+            {
+                var r = await _context.Rooms.Include(x => x.Floor).FirstOrDefaultAsync(x => x.RoomId == amenity.RoomId);
+                currentHotelId = r?.Floor?.HotelId;
+            }
+            ViewData["HotelList"] = new SelectList(_context.Hotels, "HotelId", "HotelName", currentHotelId);
+
             return View(amenity);
         }
 

@@ -75,28 +75,40 @@
 
                         <tr>
                             <td class="ps-4 fw-bold">
-                                @item.AmenityType?.AmenityTypeName
-                                <div class="small text-muted fw-normal">@item.Notes</div>
+                                <a asp-action="Details" asp-route-id="@item.AmenityId" class="text-decoration-none text-dark hover-link">
+                                    @item.AmenityType?.AmenityTypeName
+                                </a>
+                                <div class="small text-muted fw-normal">
+                                    @(string.IsNullOrEmpty(item.Notes) ? $"ID: #{item.AmenityId}" : item.Notes)
+                                </div>
                             </td>
+
                             <td>
                                 @if (item.Room != null)
                                 {
-                                    <span class="text-dark"><i class="bi bi-geo-alt me-1 text-muted"></i>@item.Room.FormattedRoomCode</span>
+                                    <a asp-controller="Rooms" asp-action="Details" asp-route-id="@item.RoomId" class="text-dark fw-bold text-decoration-none hover-link">
+                                        <i class="bi bi-geo-alt me-1 text-muted"></i>@item.Room.FormattedRoomCode
+                                    </a>
                                 }
                                 else
                                 {
                                     <span class="badge bg-light text-muted border">Storage</span>
                                 }
                             </td>
+
                             <td>
                                 <span class="badge @badgeClass rounded-pill">@item.Status</span>
                             </td>
+
                             <td>
                                 $@item.CurrentPrice?.ToString("0.00")
                             </td>
 
                             <td class="text-end pe-4">
                                 <div class="d-flex gap-2 justify-content-end">
+                                    <a asp-action="Details" asp-route-id="@item.AmenityId" class="btn btn-sm btn-light text-dark" title="View Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
                                     <a asp-action="Edit" asp-route-id="@item.AmenityId" class="btn btn-sm btn-light text-muted" title="Edit">
                                         <i class="bi bi-pencil"></i>
                                     </a>

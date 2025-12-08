@@ -205,18 +205,42 @@ namespace HotelSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CheckOut(int id)
         {
-            var booking = await _context.Bookings.Include(b => b.Room).FirstOrDefaultAsync(b => b.BookingId == id);
+            // 1. Get the Booking
+            var booking = await _context.Bookings
+                .Include(b => b.Room)
+                .FirstOrDefaultAsync(b => b.BookingId == id);
+
             if (booking == null) return NotFound();
 
-            // 1. Update Booking Status (3 = Completed)
-            booking.BookingStatusId = 3;
-            booking.CheckOut = DateTime.Now; // Set Actual Departure Time
+            // 2. Update Booking Status
+            booking.BookingStatusId = 3; // Completed
+            booking.CheckOut = DateTime.Now;
 
-            // 2. Free the Room
+            // 3. LOGIC: Free the Room & Move Amenities
             if (booking.Room != null)
             {
-                booking.Room.RoomStatus = "Available"; // Room is ready for cleaning/next guest
+                // A. Mark Room Available
+                booking.Room.RoomStatus = "Available"; // Or "Maintenance" for cleaning
                 _context.Update(booking.Room);
+
+                // B. MOVE AMENITIES TO STORAGE
+                // Find all physical items currently in this room
+                var amenitiesInRoom = await _context.Amenities
+                    .Where(a => a.RoomId == booking.RoomId)
+                    .ToListAsync();
+
+                foreach (var item in amenitiesInRoom)
+                {
+                    // OPTIONAL: You might want to skip "Permanent" items like TVs.
+                    // You can filter them by name or type if needed. 
+                    // For now, we move EVERYTHING as requested.
+
+                    item.RoomId = null;        // Send to Storage
+                    item.Status = "Available"; // Ready for next guest
+                                               // item.HotelId remains unchanged (It stays in the same hotel's storage)
+
+                    _context.Update(item);
+                }
             }
 
             _context.Update(booking);
@@ -305,8 +329,32 @@ namespace HotelSystem.Controllers
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
+
             var booking = await _context.Bookings.FindAsync(id);
             if (booking == null) return NotFound();
+
+            // 1. Formatted User List
+            var users = _context.Users.Select(u => new {
+                u.UserId,
+                FullName = $"{u.FirstName} {u.LastName} ({u.Email})"
+            }).ToList();
+            ViewData["UserId"] = new SelectList(users, "UserId", "FullName", booking.UserId);
+
+            // 2. Formatted Room List
+            // We fetch data first, then format in memory to use the 'FormattedRoomCode' logic
+            var rooms = _context.Rooms
+                .Include(r => r.Floor).ThenInclude(f => f.Hotel)
+                .Include(r => r.RoomType)
+                .ToList()
+                .Select(r => new {
+                    r.RoomId,
+                    DisplayText = $"{r.FormattedRoomCode} - {r.RoomType?.RoomType1}"
+                }).OrderBy(r => r.DisplayText);
+            ViewData["RoomId"] = new SelectList(rooms, "RoomId", "DisplayText", booking.RoomId);
+
+            // 3. Status List
+            ViewData["BookingStatusId"] = new SelectList(_context.BookingStatusTypes, "BookingStatusId", "StatusName", booking.BookingStatusId);
+
             return View(booking);
         }
 
