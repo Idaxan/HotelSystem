@@ -9,10 +9,9 @@ builder.Services.AddControllersWithViews();
 
 
 // Connection
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnectionMySQL");
-
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<HotelSystemContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+    options.UseMySql(connectionString, ServerVersion.Parse("8.0.42-mysql")));
 
 // --- 1. ADD AUTHENTICATION SERVICE ---
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
